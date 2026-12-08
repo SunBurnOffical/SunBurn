@@ -1,6 +1,6 @@
 # SunBurn v1.2.0
 
-<img width="1408" height="792" alt="SunBurn menu" src="art/sunburn-menu.png" />
+<img width="49%" alt="SunBurn main menu" src="art/sunburn-main.png" /> <img width="49%" alt="SunBurn model changer" src="art/sunburn-animals.png" />
 
 SunBurn is an offline, story-mode mod menu for GTA VI (Xbox Series build **1.0.2.1**): vehicle and ped spawning,
 player and weapon options, bodyguards, freecam and recording tools.
