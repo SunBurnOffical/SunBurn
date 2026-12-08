@@ -7,7 +7,7 @@ player and weapon options, bodyguards, freecam and recording tools.
 
 Works with VIctory, foxhound, darner, Ocean Drive, and larp (including GIMZZY's build and larp-amd). Built on ViceHook.
 
-**[Download the latest release](https://git.gtahub.st/SunBurnOffical/SunBurn/releases)** · [SunBurn](https://github.com/SunBurnOffical/SunBurn)
+**[Download the latest release](/SunBurnOffical/SunBurn/releases)** · [SunBurn](/SunBurnOffical/SunBurn)
 
 ## Features
 
@@ -34,7 +34,7 @@ If you're not on 1.0.2.1, most features will be missing (the menu lists them **N
 
 ## Install
 
-1. Download `SunBurn-<version>-victory.zip` from [Releases](https://github.com/SunBurnOffical/SunBurn/releases/latest)
+1. Download `SunBurn-<version>-victory.zip` from [Releases](/SunBurnOffical/SunBurn/releases/latest)
    (for larp / CNF, GIMZZY's build or larp-amd, use `SunBurn-<version>-larp.zip`).
 2. Copy the zip's `mods` folder into your emulator's mods folder, replacing files:
    - VIctory, foxhound, Ocean Drive: `%LOCALAPPDATA%\victory\mods`
@@ -153,7 +153,7 @@ Not affiliated with Rockstar Games or Take-Two. Story mode only; SunBurn never t
 SunBurn is a fork of [Kerosene](https://github.com/ACDevkit/Kerosene) by ACDevkit (MIT), rebranded and extended.
 The menu engine and features are built on Kerosene's code (credit above). It is MIT-licensed (`LICENSE`),
 copyright (c) 2026 ACDevkit and the Kerosene contributors, and (c) 2026 bandithell0 and the SunBurn contributors for
-this fork's changes. The source lives at [github.com/SunBurnOffical/SunBurn](https://github.com/SunBurnOffical/SunBurn).
+this fork's changes. The source lives at [SunBurnOffical/SunBurn](/SunBurnOffical/SunBurn).
 
 Forks and rebuilds are welcome under the MIT terms: keep the copyright and permission notice in `LICENSE`, and keep
 the third-party credits above and in `release\THIRD-PARTY.txt`, which carry their own terms (the NativeDB and the
