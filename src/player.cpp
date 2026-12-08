@@ -12,6 +12,7 @@ double g_nextSlow = 0;
 int g_savedMaxWanted = -1;
 int g_crimSel = -1;
 bool g_crimSelInit = false;
+int g_savedAcc = -1;  // the vanilla weapon accuracy before No Recoil was toggled on
 
 // Infinite Focus / Eagle Eye: keeps the special-ability bar full by calling the engine's
 // ped_replenish_special_cores on the local player ped (menyoo's Loop Infinite Focus/Eagle).
@@ -500,6 +501,16 @@ int buildMenu() {
             game::teleport(o, game::offset(game::me(), 0, 2.5f, 0));
             util::notify("Brought the other character");
         });
+    ui::get(id).toggle("No Recoil & Perfect Accuracy", &S.noRecoil,
+                        "Sets your weapon accuracy to 100 so shots go where you aim and spread is gone. "
+                        "Re-applied every half second; restores vanilla accuracy when switched off.", [] {
+        const Ped p = game::me();
+        if (!p.valid()) return;
+        if (S.noRecoil) { g_savedAcc = PED::GET_PED_ACCURACY(p); PED::SET_PED_ACCURACY(p, 100); }
+        else PED::SET_PED_ACCURACY(p, g_savedAcc >= 0 ? g_savedAcc : PED::GET_PED_ACCURACY(p));
+    })
+        .link("Cash & Bank", wallet::menu(),
+              "Pocket cash, Bank / BuckMe and Safe. Reads live balances; add or set each account.");
     return id;
 }
 
@@ -524,6 +535,7 @@ void tick(double now) {
     if (S.noRagdoll) PED::SET_PED_CAN_RAGDOLL(p, FALSE);
     if (S.stamina) PED::_RESTORE_PED_STAMINA(p, 100.f);
     if (S.focus) replenishFocus();
+    if (S.noRecoil) PED::SET_PED_ACCURACY(p, 100);  // the game resets it, so hold 100 like stamina/focus
 }
 
 }  // namespace player

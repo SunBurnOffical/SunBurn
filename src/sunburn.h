@@ -113,7 +113,7 @@ extern const int kWeaponSetCount;
 namespace player {
 struct State {
     bool god = false, invisible = false, freeze = false, policeIgnore = false, everyoneIgnore = false;
-    bool neverWanted = false, noRagdoll = false, stamina = false, focus = false;
+    bool neverWanted = false, noRagdoll = false, stamina = false, focus = false, noRecoil = false;
     bool sixStar = false;
     float runSpeed = 1.0f;
     int wanted = 0;
@@ -142,6 +142,7 @@ Result read(int64_t* cash);                                              // the 
 // Stash: the item's own quantity.
 Result add(int64_t amount, int64_t* before = nullptr, int64_t* after = nullptr, Bucket bucket = Bucket::Wallet);  // amount > 0
 Result set(int64_t value, int64_t* before = nullptr, int64_t* after = nullptr, Bucket bucket = Bucket::Wallet);   // value >= 1 (an emptied item may be removed)
+int menu();  // the Cash & Bank submenu id, built lazily
 }  // namespace wallet
 // Clear heat/bounty through the game's own code (bounty.cpp): build 1.0.2.1 only, every call SEH-guarded.
 namespace bounty {

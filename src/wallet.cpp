@@ -18,6 +18,7 @@
 // The cash on the HUD redraws on the next real purchase; the game's own bookkeeping (the four balance getters)
 // is re-read after a write and the HUD's "wallet updated" message is posted, as the game's own handler does.
 #include "sunburn.h"
+#include <cstdlib>
 
 #include <algorithm>
 #include <cstddef>
@@ -394,5 +395,49 @@ Result read(int64_t*) { return Result::Unsupported; }
 Result add(int64_t, int64_t*, int64_t*, Bucket) { return Result::Unsupported; }
 Result set(int64_t, int64_t*, int64_t*, Bucket) { return Result::Unsupported; }
 #endif
+
+int buildMenu() {
+    const int id = ui::create("Cash & Bank", "cash");
+    ui::get(id).rebuild = [](ui::Menu& m) {
+        m.info("Balances", "Live balances: Pocket / Bank / Safe (re-read every frame).", [] {
+            int64_t out[4];
+            if (balances(out) != Result::Ok) return std::string("unavailable on this build");
+            return util::fmt("Pocket $%lld | Bank $%lld | Safe $%lld", (long long)out[0], (long long)out[1], (long long)out[2]);
+        });
+        const struct { const char* name; Bucket bucket; } kAcct[] = {
+            {"Pocket Cash", Bucket::Wallet},
+            {"Bank (BuckMe)", Bucket::Bank},
+            {"Safe / Stash", Bucket::Stash},
+        };
+        for (const auto& a : kAcct) {
+            const Bucket B = a.bucket;
+            m.action(util::fmt("Add to %s...", a.name), "Prompts for an amount to add to this account.", [B] {
+                ui::textInput("Add amount ($)", "1000", [B](const std::string& in) {
+                    const int64_t n = atoll(in.c_str());
+                    if (n <= 0) return util::notify("Enter a positive amount");
+                    int64_t b = 0, a = 0;
+                    const Result r = add(n, &b, &a, B);
+                    util::notify("Add: %s ($%lld -> $%lld)", text(r), (long long)b, (long long)a);
+                });
+            });
+            m.action(util::fmt("Set %s...", a.name), "Prompts for an exact amount for this account.", [B] {
+                ui::textInput("Set amount ($)", "5000", [B](const std::string& in) {
+                    const int64_t n = atoll(in.c_str());
+                    if (n < 1) return util::notify("Enter at least $1");
+                    int64_t b = 0, a = 0;
+                    const Result r = set(n, &b, &a, B);
+                    util::notify("Set: %s ($%lld -> $%lld)", text(r), (long long)b, (long long)a);
+                });
+            });
+        }
+    };
+    return id;
+}
+
+int menu() {  // the Cash & Bank submenu id, built once
+    static int id = -1;
+    if (id < 0) id = buildMenu();
+    return id;
+}
 
 }  // namespace wallet

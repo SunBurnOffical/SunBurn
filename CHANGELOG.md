@@ -8,6 +8,18 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 1.4.0 (2026-12-08)
+
+- **Gooner Dances (Animations):** a dedicated category pulling together the twerk / sexy / cringe / drunk dances
+  and flirty poses into one list.
+- **Cash & Bank (Player menu):** live Pocket / Bank / Safe balances with Add-to and Set-exact prompts through the
+  engine wallet.
+- **No Recoil & Perfect Accuracy (Player menu):** holds your weapon accuracy at 100 (`SET_PED_ACCURACY`), restored
+  to vanilla on OFF.
+- **Vehicle Options:** **Freeze Vehicle** (physics off, held while on) and **Lock Doors** (doors locked so NPCs
+  can't get in), both re-applied and cleanly released on OFF.
+- Version bumped to 1.4.0.
+
 ## 1.3.2 (2026-12-08)
 
 - **Menu tidying:** Criminal Profile and Relationship are now a single slider each (new `listSelect` row type):

@@ -25,7 +25,7 @@ std::vector<Request> g_requests;
 bool g_spawnJob = false;
 
 // ---- options state ----
-bool g_god = false, g_autoRepair = false;
+bool g_god = false, g_autoRepair = false, g_freezeVeh = false, g_lockDoors = false;
 int g_power = 0;       // index into kPower
 int g_topSpeed = 0;    // percent added (MODIFY_VEHICLE_TOP_SPEED)
 double g_nextSlow = 0;
@@ -599,6 +599,14 @@ int buildOptions() {
                 VEHICLE::SET_VEHICLE_TYRES_CAN_BURST(v, TRUE);
             }
         })
+        .toggle("Freeze Vehicle", &g_freezeVeh, "Locks the vehicle in place (physics off). Re-applied every half second while on.", [] {
+            Vehicle v = game::vehicle();
+            if (v.valid()) ENTITY::FREEZE_ENTITY_POSITION(v, g_freezeVeh ? TRUE : FALSE);
+        })
+        .toggle("Lock Doors", &g_lockDoors, "Locks the vehicle's doors so NPCs can't get in. Re-applied every half second while on.", [] {
+            Vehicle v = game::vehicle();
+            if (v.valid()) VEHICLE::SET_VEHICLE_DOORS_LOCKED(v, g_lockDoors ? 2 : 0);
+        })
         .list("Engine Power", &g_power, powers, "Engine power multiplier, held every frame while you drive.", [] {
             Vehicle v = game::vehicle();
             if (g_power == 0 && v.valid()) VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE(v, 1.0f);
@@ -717,6 +725,8 @@ void tick(double now) {
         VEHICLE::SET_VEHICLE_TYRES_CAN_BURST(v, FALSE);
     }
     if (g_autoRepair) repair(v);
+    if (g_freezeVeh) ENTITY::FREEZE_ENTITY_POSITION(v, TRUE);
+    if (g_lockDoors) VEHICLE::SET_VEHICLE_DOORS_LOCKED(v, 2);
     static Vehicle s_topApplied;
     if (g_topSpeed > 0 && s_topApplied != v) {
         VEHICLE::MODIFY_VEHICLE_TOP_SPEED(v, float(g_topSpeed));  // once per vehicle you get into
