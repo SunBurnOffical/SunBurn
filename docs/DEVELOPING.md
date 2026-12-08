@@ -39,7 +39,7 @@ and `python tools/check_layers.py` shows how far the move has got. Slow work (sp
 probing) runs on a second fiber so the menu never freezes. `tests/sim` runs the whole plugin against a
 simulated game and checks every native call's cell count against the NativeDB (`tests/sim/run_sim.sh`). It also
 plays the game's side of the issues it guards: a second start of the plugin (#9), a sinking spawn and parked cars (#8),
-combat, damage and relationship groups for the bodyguards (#10). `KEROSENE_SIM_LAYER=larp` (or `larp-migrate`, with an
+combat, damage and relationship groups for the bodyguards (#10). `SUNBURN_SIM_LAYER=larp` (or `larp-migrate`, with an
 old `settings.ini`) runs it as larp, for the hotkeys (#5).
 
 ## Research notes (what this build relies on)

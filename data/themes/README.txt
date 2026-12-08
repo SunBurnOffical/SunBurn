@@ -1,4 +1,4 @@
-KEROSENE CUSTOM THEMES
+SunBurn Custom Themes
 ======================
 
 Put a theme file (anything.ini) in this folder, open the menu, and pick it in

@@ -1,0 +1,82 @@
+SunBurn - Install Guide
+=======================
+
+SunBurn is a story-mode mod menu for GTA VI (Xbox Series build 1.0.2.1). It runs on
+ViceHook and works under VIctory, foxhound, darner, Ocean Drive, and larp (CNF).
+Offline / story mode only - it never touches online play.
+
+SunBurn is a fork/rebrand of Kerosene (ACDevkit), with features adapted from Menyoo.
+
+
+QUICK INSTALL (from a release)
+------------------------------
+
+1. Download the right zip for your launcher from the Releases page:
+
+     VIctory, foxhound, darner, Ocean Drive:  SunBurn-<version>-victory-darner.zip
+     larp / CNF (and GIMZZY's build, larp-amd): SunBurn-<version>-larp.zip
+
+2. Close the game.
+
+3. Open your launcher's "mods" folder and copy the zip's "mods" contents into it:
+
+     VIctory / foxhound / Ocean Drive:   %LOCALAPPDATA%\victory\mods
+     darner:                             %LOCALAPPDATA%\darner\mods
+     larp / CNF:                         <your larp folder>\mods
+
+   (The larp zip also has a bin\xinput1_4.dll loader - copy "bin" too.)
+
+   You should end up with ViceHook.dll, SunBurn.asi and the "SunBurn" folder all together
+   in the mods folder. If Windows asks, choose "Replace the files in the destination".
+
+4. Start the game. A message says "SunBurn ... ready" and names the menu key:
+
+     VIctory / foxhound / Ocean Drive:   F7
+     darner:                             F6
+     larp / CNF:                         F5
+     Controller:                         RB + d-pad left   (PlayStation: R1 + left)
+
+   Change keys later in Menu Settings > Hotkeys.
+
+
+BUILD FROM SOURCE (optional)
+----------------------------
+
+You need Visual Studio 2022 or newer with the "Desktop development with C++" workload.
+
+1. Double-click build.bat in the repo root. It builds build\SunBurn.asi.
+2. Copy build\SunBurn.asi and the contents of the data\ folder (as a folder named "SunBurn")
+   into your launcher's mods folder, next to ViceHook.dll.
+
+release.bat does the same and bundles the install zips (put ViceHook.dll at build\ViceHook.dll
+and the larp loader at build\xinput1_4.dll first).
+
+
+CONTROLS
+--------
+
+   Move                Up / Down
+   Change a value      Left / Right
+   Select              Enter         (controller: A / cross)
+   Back                Backspace     (controller: B / circle)
+
+   Other hotkeys (menu, clean recording, ghost observer, noclip, first person) are listed and
+   changeable under Menu Settings > Hotkeys.
+
+
+UNINSTALL
+---------
+
+Delete SunBurn.asi and the SunBurn folder from the mods folder. Leave ViceHook.dll if other
+mods use it.
+
+
+MORE INFO
+---------
+
+- Full feature list and credits: README.md
+- Changes between versions: CHANGELOG.md
+- Third-party notices: release\THIRD-PARTY.txt
+
+SunBurn is MIT-licensed (fork of Kerosene, ACDevkit). Not affiliated with Rockstar Games or
+Take-Two Interactive. This repository contains no game files.

@@ -1,4 +1,4 @@
-KEROSENE {VERSION}  -  install guide for larp (CNF)
+SunBurn {VERSION}  -  install guide for larp (CNF)
 =================================================
 
 A story-mode mod menu for GTA VI (Xbox Series 1.0.2.1). This zip is for larp, the layer listed as
