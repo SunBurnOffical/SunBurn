@@ -23,6 +23,15 @@ Works with VIctory, foxhound, darner, Ocean Drive, and larp (including GIMZZY's 
 
 Every feature, with its status, is in [docs/FEATURES.md](docs/FEATURES.md).
 
+## Requirements
+
+- **Windows 10/11 64-bit** (the emulators below are Windows-only).
+- **GTA VI Xbox Series build 1.0.2.1** (the `game_scarlett_master.exe` 1.0.2.1 PE) — SunBurn targets this build exactly and uses its native set.
+- **One supported launcher**: VIctory, foxhound, darner, Ocean Drive, or larp (including GIMZZY's build and larp-amd).
+- A copy of the game files (SunBurn ships none). Story mode only — never touches online play.
+
+If you're not on 1.0.2.1, most features will be missing (the menu lists them **N/A**); make sure to install on a 1.0.2.1 copy.
+
 ## Install
 
 1. Download `SunBurn-<version>-victory.zip` from [Releases](https://github.com/bandithell0/SunBurn/releases/latest)
@@ -39,19 +48,15 @@ into larp's folder (the one with `series-x.cmd`, or `play.cmd` in GIMZZY's build
 
 ## Troubleshooting
 
-**Duplicate copies:** Keep **one** copy of SunBurn in the mods folder. Two copies (an older `.asi`, a renamed or
-repackaged one, or ViceHook loaded twice) made every action happen twice before 0.9.1: two cars per spawn, every
-message twice. From 0.9.1 only one copy runs; an older copy is stopped and a notification names its file, so you
-can delete it (*Menu Settings > Diagnostics > One Copy Check* shows the state). Copy only the zip's files:
-overwriting GIMZZY's build with another larp's `bin` replaces its own `larp.exe` and scripts (its `play.cmd` then
-stops with "not an option: recording_threads"). To remove SunBurn from larp, delete `bin\xinput1_4.dll` and the
-`mods` folder.
+**Duplicate copies:** keep **one** copy of SunBurn in the mods folder.
+- Two copies (an old `.asi`, a renamed/repackaged one, or ViceHook loaded twice) made every action happen twice before 0.9.1 (two cars per spawn, every message twice). From 0.9.1 only one runs; an old copy is stopped and a notification names its file, so you can delete it (*Menu Settings > Diagnostics > One Copy Check* shows the state).
+- Copy only the zip's files: dropping another larp's `bin` over GIMZZY's build replaces its own `larp.exe` and scripts (its `play.cmd` then errors with "not an option: recording_threads").
+- To remove SunBurn from larp, delete `bin\xinput1_4.dll` and the `mods` folder.
 
-**Linux:** SunBurn is Windows-only, but a Linux user has run it on larp under Wine/Proton. larp's folder sits
-inside its Wine prefix, so install the larp zip there as usual:
-`~/.local/share/larp/pfx/drive_c/users/steamuser/AppData/Local/larp`. The other launchers are untested on Linux; the
-same idea should apply, with their `mods` folder inside the launcher's Wine prefix (`%LOCALAPPDATA%\victory\mods`
-becomes `.../drive_c/users/steamuser/AppData/Local/victory/mods`), but nobody has confirmed it.
+**Linux:** SunBurn is Windows-only, but a Linux user has run it on larp under Wine/Proton. larp's folder sits inside its Wine prefix, so install the larp zip there as usual:
+`~/.local/share/larp/pfx/drive_c/users/steamuser/AppData/Local/larp`. The other launchers are untested on Linux; the same idea should apply, with their `mods` folder inside the launcher's Wine prefix (`%LOCALAPPDATA%\victory\mods` becomes `.../drive_c/users/steamuser/AppData/Local/victory/mods`), but nobody has confirmed it.
+
+**Antivirus / SmartScreen false positives:** `.asi` files and the loader DLLs (`ViceHook.dll`, `xinput1_4.dll`) trip scanners constantly because they inject into a game process — that's expected, not a sign of a virus. To verify a zip is genuine, compare its SHA-256 against the one listed beside the release file (SunBurn publishes them; `release.bat` prints them too). Only download from this repository's Releases page.
 
 ## Controls
 
@@ -69,13 +74,12 @@ becomes `.../drive_c/users/steamuser/AppData/Local/victory/mods`), but nobody ha
 | Noclip | WASD (where the camera looks), Space/E up, Ctrl/Q down, Shift fast, Alt slow | left stick, triggers |
 | Freecam | WASD, Space/E up, Ctrl/Q down, Shift fast, Alt slow, mouse or arrows look, Z/X zoom | left stick, triggers, right stick look |
 
-\* Hotkeys can be changed in Menu Settings > Hotkeys (press a row, then the new key) or in `SunBurn\settings.ini`
-(`menu_key`, `clean_key`, `ghost_key`, `noclip_key`, `first_person_key`: F1-F12, Home, End, Page Up, Page Down, Delete, Num * / - +, Scroll Lock,
-Pause, or `auto`). darner uses F1-F3, F7 and F8 for its own menus; larp F6 (lets the mouse go), F7 (its first-person
-view), F9 and F10 (GIMZZY's build also F2). Those can't be SunBurn hotkeys there; ViceHook uses ` and Insert.
-Pads: Xbox pads (and anything DS4Windows or Steam shows as one) under every layer; under larp, larp-amd and GIMZZY's build
-also every pad larp reads itself, PlayStation pads included. **Ocean Drive** doesn't pick up a PlayStation pad by itself:
-start DS4Windows (or Steam Input) first, as under VIctory.
+\* **Changing hotkeys:** Menu Settings > Hotkeys (press a row, then the new key), or edit `SunBurn\settings.ini`
+(`menu_key`, `clean_key`, `ghost_key`, `noclip_key`, `first_person_key`: F1-F12, Home, End, Page Up, Page Down, Delete, Num * / - +, Scroll Lock, Pause, or `auto`).
+
+\* **Key conflicts:** darner already uses F1-F3, F7 and F8; larp uses F6 (lets the mouse go), F7 (its first-person view), F9 and F10 (GIMZZY's build also F2). Those can't be SunBurn hotkeys; there ViceHook uses ` and Insert.
+
+\* **Pads:** Xbox pads (and anything DS4Windows or Steam shows as one) work under every layer; under larp, larp-amd and GIMZZY's build also every pad larp reads itself, PlayStation pads included. **Ocean Drive** doesn't pick up a PlayStation pad by itself: start DS4Windows (or Steam Input) first, as under VIctory.
 
 Text prompts (bookmark names, searches, coordinates): type, Enter saves, Esc cancels.
 
@@ -88,7 +92,7 @@ Text prompts (bookmark names, searches, coordinates): type, Enter saves, Esc can
 
 *Menu Settings > Diagnostics* checks every feature's natives live in your game.
 
-## Known limits (alpha)
+## Known limits
 
 These need a native function GTA VI 1.0.2.1 doesn't have, or one nobody has found yet. The rows are in the menu,
 marked **N/A**, and say what to use instead. The full list, with the reasons, is in [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md).
@@ -148,10 +152,28 @@ Not affiliated with Rockstar Games or Take-Two. Story mode only; SunBurn never t
 
 SunBurn is a fork of [Kerosene](https://github.com/ACDevkit/Kerosene) by ACDevkit (MIT), rebranded and extended.
 The menu engine and features are built on Kerosene's code (credit above). It is MIT-licensed (`LICENSE`),
-copyright (c) 2026 ACDevkit and the Kerosene contributors. The source lives at
-[github.com/bandithell0/SunBurn](https://github.com/bandithell0/SunBurn).
+copyright (c) 2026 ACDevkit and the Kerosene contributors, and (c) 2026 bandithell0 and the SunBurn contributors for
+this fork's changes. The source lives at [github.com/bandithell0/SunBurn](https://github.com/bandithell0/SunBurn).
 
 Forks and rebuilds are welcome under the MIT terms: keep the copyright and permission notice in `LICENSE`, and keep
 the third-party credits above and in `release\THIRD-PARTY.txt`, which carry their own terms (the NativeDB and the
 landmarks data need attribution under CC BY 4.0). Third-party parts keep their own licences. This repository contains
 no game files; the scripts in `tools/` read your own copy.
+
+## Reporting bugs
+
+Open a bug report with as much of this as you have:
+
+- **Launcher** and version (VIctory / foxhound / darner / Ocean Drive / larp / GIMZZY's build / larp-amd).
+- **Game build** (should be 1.0.2.1) and which zip you installed (larp or victory).
+- **SunBurn version** and where you got it (only this repository's Releases).
+- **What you did, expected, and saw** — a short repro beats a wall of logs.
+- On a crash: the event-viewer faulting module and the launcher's log (`...\logs\play.log` for larp and its forks; the equivalent for your launcher).
+- **Menu Settings > Diagnostics** output for the affected feature (it lists which natives are live).
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test, and submit a fix or feature.
+
+## Contributing
+
+SunBurn welcomes forks, fixes, and pull requests under the MIT terms. For how to build, what to test, and how a
+change gets in, see [CONTRIBUTING.md](CONTRIBUTING.md).
