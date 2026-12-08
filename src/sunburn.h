@@ -217,6 +217,12 @@ namespace relationship {
 void rows(ui::Menu& m);
 void tick(double now);
 }  // namespace relationship
+
+// Drop Items: spawn a small world item in front of the player, money-drop style (drop.cpp).
+namespace drop {
+void rows(ui::Menu& m);
+int clear();  // remove every pickup SunBurn has dropped (World > Clear Area calls this)
+}  // namespace drop
 // Named places in Leonida from locations.txt: search, region, category, nearest; teleport, fix and calibrate (locations.cpp).
 namespace locations {
 void load();

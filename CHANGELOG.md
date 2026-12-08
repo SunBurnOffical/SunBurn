@@ -8,6 +8,17 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 1.3.1 (2026-12-08)
+
+- **Drop Items (World menu):** drop small loot items in front of the player, GTA-Online money-drop style. Cash
+  rolls/pies/clips, and interactive stash drugs (pharma pills/ecstasy, cocaine, meth, weed, lean) — real GTA VI
+  archetypes resolved to 64-bit model hashes. Items are dropped on the ground under the player, physics enabled so
+  they fall and settle.
+- **Clear Area items:** Clear What adds an **Items** option, and **Everything** clears peds + vehicles + dropped
+  items. The notification reports each, and items dropped by SunBurn are tracked and released (mission entity +
+  no-longer-needed) so they're removed and counted accurately on the first Clear.
+- Version bumped to 1.3.1.
+
 ## 1.3.0 (2026-12-08)
 
 - **Relationship (Player menu):** set the companion relationship state through the engine's relationship manager

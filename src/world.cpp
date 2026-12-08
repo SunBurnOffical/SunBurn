@@ -11,7 +11,7 @@ const float kDensity[] = {0.0f, 0.25f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f};
 const char* const kDensityNames[] = {"None", "x0.25", "x0.5", "x0.75", "Normal", "x1.5", "x2"};
 const float kClearR[] = {25.f, 50.f, 100.f, 250.f};
 const char* const kClearNames[] = {"25 m", "50 m", "100 m", "250 m"};
-const char* const kClearWhatNames[] = {"Everything", "Peds", "Vehicles"};
+const char* const kClearWhatNames[] = {"Everything", "Items", "Peds", "Vehicles"};
 const char* const kGravity[] = {"Normal", "Low", "Very Low", "None"};
 // CLEAR_AREA takes (position, radius, flags) as in RDR2, whose known flag names include PROJECTILES 0x1,
 // BROADCAST 0x80000 and AMBIENT_POPULATION 0x100000. Up to 0.9.0 SunBurn passed 0, and Clear Area did nothing
@@ -114,7 +114,7 @@ std::string census(const std::vector<Entity>& all) {
 // own peds and vehicles (storyMission). What you spawned with SunBurn goes too. A vehicle carrying a kept ped is
 // kept with it.
 struct Cleared {
-    int peds = 0, vehs = 0, kept = 0;
+    int peds = 0, vehs = 0, drops = 0, kept = 0;
 };
 
 Cleared clearArea(float r, int what, int hops, bool log = false) {
@@ -124,7 +124,9 @@ Cleared clearArea(float r, int what, int hops, bool log = false) {
     const Vector3 c = game::coords(me);
     const Vehicle mine = game::vehicle();
     const Vehicle last = PLAYER::GET_PLAYERS_LAST_VEHICLE();
-    const bool peds = what != 2, vehs = what != 1;
+    const bool clearPeds = (what == 0 || what == 2);   // Everything / Peds
+    const bool clearVehs = (what == 0 || what == 3);   // Everything / Vehicles
+    const bool clearDrops = (what == 0 || what == 1);  // Everything / Items
     // Found before the game's own clear, so what it removes is counted too.
     Area a = gather(r, 400, hops);
     if (log) {
@@ -156,13 +158,13 @@ Cleared clearArea(float r, int what, int hops, bool log = false) {
         return false;
     };
 
-    if (peds)
+    if (clearPeds)
         for (Ped p : a.peds) {
             if (!game::exists(p)) { ++out.peds; continue; }  // the game's clear took it
             if (keptPed(p) || inKeptVehicle(p)) { ++out.kept; continue; }
             if (game::deleteEntity(p)) ++out.peds;
         }
-    if (vehs)
+    if (clearVehs)
         for (Vehicle v : a.vehs) {
             if (!game::exists(v)) { ++out.vehs; continue; }
             if (std::find(keptVehs.begin(), keptVehs.end(), v) != keptVehs.end()) { ++out.kept; continue; }
@@ -176,19 +178,24 @@ Cleared clearArea(float r, int what, int hops, bool log = false) {
         }
     g_frozen.erase(std::remove_if(g_frozen.begin(), g_frozen.end(), [](const Entity& e) { return !game::exists(e); }), g_frozen.end());
     g_rioters.erase(std::remove_if(g_rioters.begin(), g_rioters.end(), [](const Ped& e) { return !game::exists(e); }), g_rioters.end());
+    if (clearDrops) out.drops = drop::clear();  // take away the pickups SunBurn has dropped
     return out;
 }
 
 void clearNow() {
     const Cleared c = clearArea(kClearR[g_clearR], g_clearWhat, hopsFor(kClearR[g_clearR]), true);
-    std::string kept = c.kept ? util::fmt(", kept %d (yours or story mission)", c.kept) : std::string();
-    if (g_clearWhat == 1) util::notify("Cleared %s: %d peds%s", kClearNames[g_clearR], c.peds, kept.c_str());
-    else if (g_clearWhat == 2) util::notify("Cleared %s: %d vehicles%s", kClearNames[g_clearR], c.vehs, kept.c_str());
-    else util::notify("Cleared %s: %d peds, %d vehicles%s", kClearNames[g_clearR], c.peds, c.vehs, kept.c_str());
+    std::vector<std::string> bits;
+    if (g_clearWhat == 0 || g_clearWhat == 2) bits.push_back(util::fmt("%d ped%s", c.peds, c.peds == 1 ? "" : "s"));  // Everything / Peds
+    if (g_clearWhat == 0 || g_clearWhat == 3) bits.push_back(util::fmt("%d vehicle%s", c.vehs, c.vehs == 1 ? "" : "s"));  // Everything / Vehicles
+    if (g_clearWhat == 0 || g_clearWhat == 1) bits.push_back(util::fmt("%d item%s", c.drops, c.drops == 1 ? "" : "s"));  // Everything / Items
+    std::string body;
+    for (size_t i = 0; i < bits.size(); ++i) body += (i ? ", " : "") + bits[i];
+    if (c.kept) body += ", kept " + std::to_string(c.kept) + " (yours or story mission)";
+    util::notify("Cleared %s: %s", kClearNames[g_clearR], body.empty() ? "nothing" : body.c_str());
     if (c.peds + c.vehs == 0 && c.kept > 0 && g_spareMission)
         util::notify("Everything here counts as a story mission's: switch off Spare Story Missions to clear it");
-    util::log("world: clear %s (%s): %d peds, %d vehicles removed, %d kept, game clear %s", kClearNames[g_clearR],
-              kClearWhatNames[g_clearWhat], c.peds, c.vehs, c.kept,
+    util::log("world: clear %s (%s): %d peds, %d vehicles, %d drops removed, %d kept, game clear %s", kClearNames[g_clearR],
+              kClearWhatNames[g_clearWhat], c.peds, c.vehs, c.drops, c.kept,
               g_clearWhat == 0 && ui::settings.experimental ? "on" : "off");
 }
 
@@ -245,11 +252,13 @@ void reset() {
 
 int buildWorld() {
     int id = ui::create("World", "world");
+    drop::rows(ui::get(id));
     ui::get(id)
         .list("Clear Radius", &g_clearR, names(kClearNames), "How far around you Clear Area and Keep Area Clear reach.")
         .list("Clear What", &g_clearWhat, names(kClearWhatNames),
-              "Everything: peds, vehicles, and (with Experimental Options on) the game's own area clear for fires, "
-              "projectiles and debris. Peds: people only. Vehicles: vehicles and the people in them.")
+              "Everything: peds, vehicles, dropped items, and (with Experimental Options on) the game's own area "
+              "clear for fires, projectiles and debris. Items: the things you dropped with Drop Items. Peds: people "
+              "only. Vehicles: vehicles and the people in them.")
         .action("Clear Area",
                 "Removes the peds and vehicles around you, also the ones you spawned with SunBurn. Keeps you, your "
                 "bodyguards, anyone riding with you and your current and last vehicle. The notification says how many "
