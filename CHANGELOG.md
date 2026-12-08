@@ -8,6 +8,12 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 1.4.1 (2026-12-08)
+
+- **World → Clear Fog of War:** reveals the whole map by dropping minimap fog-of-war reveal coordinates
+  (`HUD::SET_MINIMAP_FOW_REVEAL_COORDINATE`) across the world grid.
+- Version bumped to 1.4.1.
+
 ## 1.4.0 (2026-12-08)
 
 - **Gooner Dances (Animations):** a dedicated category pulling together the twerk / sexy / cringe / drunk dances
