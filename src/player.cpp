@@ -222,6 +222,199 @@ void applyOffs(const State& b) {
     g_nextSlow = 0;  // apply the "on" side at once
 }
 
+// Player > Criminal Profile (the game's "psycho" / criminal temperament tier).
+//
+// Menyoo 3.x writes this through the engine's dedicated Temperament manager functions (RVAs below,
+// read from menyoo's own RVA table for this build), NOT the script stat native (which faults on a raw
+// hash — that froze the game). It resolves the active character's temp-entry key, then calls:
+//     set_temperament_score(u32 key, f32 score)   score -1000 (Psycho) .. +500 (Neutral)
+//     set_temperament_lock (u32 key, i32 lock)    lock 3 = held, 0 = not held
+// each guarded with SEH and resolved once off the game image.
+namespace {
+constexpr uint64_t kTempSetScoreRva    = 0x0450fb70ull;  // void set_temperament_score(u32 key, f32 score)
+constexpr uint64_t kTempSetLockRva     = 0x0450fbe0ull;  // void set_temperament_lock(u32 key, i32 lock)
+constexpr uint64_t kGetLocalTempRva    = 0x00bf0840ull;  // u64 get_local_temp_entry()
+constexpr uint64_t kTempTierFromScore  = 0x051ccc70ull;  // i32 get_temp_tier_from_score(f32)
+constexpr uint64_t kTempTierToHud      = 0x00bf0860ull;  // i32 temp_tier_to_hud(i32)
+constexpr uint64_t kTempFindEntry      = 0x01b36c20ull;  // u64 find_temp_entry_by_key(u32 key)
+constexpr uint64_t kTempGetScoreRva    = 0x04516290ull;  // float get_temperament_score(u32 key)
+constexpr uint64_t kTempGetTierRva     = 0x045162c0ull;  // i32   get_temperament_tier (u32 key)
+constexpr uint32_t kTempCharKeyOff    = 0x04;           // entry+0x04 = active character's temp key
+constexpr uint32_t kTempCharKeyP0     = 0x257e5bacu;    // protagonist 0 (Jason)
+constexpr uint32_t kTempCharKeyP1     = 0x2fe5af54u;    // protagonist 1 (Lucia)
+constexpr uint32_t kTempEntryScoreOff = 0x144;          // entry+0x144 = float temp score (menyoo fallback write)
+constexpr uint32_t kTempEntryLockOff  = 0x148;          // entry+0x148 = i32 temp lock (menyoo fallback write)
+
+uint64_t g_crimBase = 0;
+int     g_crimState = 0;  // 0 unknown, 1 usable, -1 unusable
+bool    g_crimChecked = false;
+
+bool crimResolve() {
+    if (g_crimChecked) return g_crimState > 0;
+    g_crimChecked = true;
+    g_crimBase = reinterpret_cast<uint64_t>(getGameBase());
+    if (!g_crimBase) return false;
+    MEMORY_BASIC_INFORMATION mi;
+    bool ok = VirtualQuery(reinterpret_cast<void*>(g_crimBase + kTempSetScoreRva), &mi, sizeof(mi)) &&
+             mi.State == MEM_COMMIT && (mi.Protect & (PAGE_GUARD | PAGE_NOACCESS)) == 0;
+    g_crimState = ok ? 1 : -1;
+    return ok;
+}
+// Resolve which character's temperament we edit: the active character's key from its temp entry,
+// falling back to the active protagonist key.
+uint32_t crimActiveKey() {
+    if (!crimResolve()) return 0;
+    uint64_t entry = 0;
+    using GetLocalFn = uint64_t(__fastcall*)();
+    __try { entry = reinterpret_cast<GetLocalFn>(g_crimBase + kGetLocalTempRva)(); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { entry = 0; }
+    if (entry > 0x10000) {
+        uint32_t k = 0;
+        __try { memcpy(&k, reinterpret_cast<void*>(entry + kTempCharKeyOff), 4); }
+        __except (EXCEPTION_EXECUTE_HANDLER) { k = 0; }
+        if (k != 0) return k;
+    }
+    // Fallback: use the active protagonist's fixed key (0 = Jason, else Lucia).
+    return PLAYER::GET_PLAYER_INDEX() == 0 ? kTempCharKeyP0 : kTempCharKeyP1;
+}
+bool crimWriteScore(uint32_t key, float score) {
+    if (!key || !crimResolve()) return false;
+    // 1) Engine call (mirrors menyoo apply_temperament_profile).
+    using SetScoreFn = void(__fastcall*)(uint32_t, float);
+    __try { reinterpret_cast<SetScoreFn>(g_crimBase + kTempSetScoreRva)(key, score); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    // 2) Fallback: write the temp entry field directly so the score always commits (menyoo does this).
+    uint64_t entry = 0;
+    using FindFn = uint64_t(__fastcall*)(uint32_t);
+    __try { entry = reinterpret_cast<FindFn>(g_crimBase + kTempFindEntry)(key); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { entry = 0; }
+    if (entry > 0x10000) {
+        float s = score;
+        __try { memcpy(reinterpret_cast<void*>(entry + kTempEntryScoreOff), &s, 4); return true; }
+        __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    }
+    return true;
+}
+float crimReadScore(uint32_t key) {
+    if (!key || !crimResolve()) return 0.f;
+    using GetScoreFn = float(__fastcall*)(uint32_t);
+    float v = 0.f;
+    __try { v = reinterpret_cast<GetScoreFn>(g_crimBase + kTempGetScoreRva)(key); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { v = 0.f; }
+    return v;
+}
+int crimReadTier(uint32_t key) {
+    // The engine's own tier for a key (0 = Psycho .. 3 = Hardened): used to read back what really
+    // landed after a set, and to drive the live score readout.
+    if (!key || !crimResolve()) return -1;
+    using GetTierFn = int32_t(__fastcall*)(uint32_t);
+    int32_t t = -1;
+    __try { t = reinterpret_cast<GetTierFn>(g_crimBase + kTempGetTierRva)(key); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { t = -1; }
+    return t;
+}
+bool crimWriteLock(uint32_t key, int32_t lock) {
+    if (!key || !crimResolve()) return false;
+    using SetLockFn = void(__fastcall*)(uint32_t, int32_t);
+    __try { reinterpret_cast<SetLockFn>(g_crimBase + kTempSetLockRva)(key, lock); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    uint64_t entry = 0;
+    using FindFn = uint64_t(__fastcall*)(uint32_t);
+    __try { entry = reinterpret_cast<FindFn>(g_crimBase + kTempFindEntry)(key); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { entry = 0; }
+    if (entry > 0x10000) {
+        int32_t l = lock;
+        __try { memcpy(reinterpret_cast<void*>(entry + kTempEntryLockOff), &l, 4); return true; }
+        __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    }
+    return true;
+}
+int crimHudTier(float score) {
+    // i32 get_temp_tier_from_score(f32) -> i32 temp_tier_to_hud(i32): the engine's real score->HUD tier.
+    if (!crimResolve()) return -1;
+    using TierFn = int32_t(__fastcall*)(float);
+    using HudFn  = int32_t(__fastcall*)(int32_t);
+    int32_t tier = 0, hud = -1;
+    __try { tier = reinterpret_cast<TierFn>(g_crimBase + kTempTierFromScore)(score); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { tier = 0; return -1; }
+    __try { hud = reinterpret_cast<HudFn>(g_crimBase + kTempTierToHud)(tier); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { hud = -1; }
+    return hud;
+}
+const char* crimName(int tier) {
+    switch (tier) {
+        case 0: return "Extreme / Psycho";
+        case 1: return "Ruthless";
+        case 2: return "Violent";
+        case 3: return "Hardened";
+        default: return "Professional / Neutral";
+    }
+}
+// The single score that lands each target tier, sampled from menyoo's own candidate table so the
+// engine's score->tier conversion actually yields the tier we advertise (my first guesses didn't).
+float crimScoreForTier(int tier) {
+    // Prefer probing: pick the candidate score whose HUD tier matches. Fall back to known-good constants.
+    static const float kCand[] = {-2000, -1500, -1000, -750, -500, -400, -300, -250, -220, -200,
+                                  -180, -160, -140, -120, -100, -80, -60, -40, -25, -15, -10,
+                                  -5, -2, -0.5f, 0.f, 10, 25, 50, 100, 250, 500, 1000};
+    for (float s : kCand) {
+        if (crimHudTier(s) == tier) return s;
+    }
+    // Fallbacks (menyoo's hardcoded map) if the probe functions are missing.
+    switch (tier) {
+        case 0: return -250.f;
+        case 1: return -180.f;
+        case 2: return -120.f;
+        case 3: return -35.f;
+        default: return 25.f;
+    }
+}
+void applyCriminal(int tier) {
+    const uint32_t key = crimActiveKey();
+    // Irredeemable (tier -1) is the deepest criminal state, below Psycho; menyoo's score table probes
+    // down to -2000 but its menu only lists the 5 standard tiers, so we send a very low score for it.
+    const float score = (tier == -1) ? -2000.f : crimScoreForTier(tier);
+    const char* label = (tier == -1) ? "Irredeemable" : crimName(tier);
+    const float before = crimReadScore(key);
+    const bool ok = key && crimWriteScore(key, score) && crimWriteLock(key, 0);  // apply unlocked, like menyoo
+    const float after = crimReadScore(key);
+    const int engTier = crimReadTier(key);   // what the engine reports the tier as now
+    util::log("criminal: set tier=%d score=%f -> engine tier=%d score=%f (before=%f after=%f ok=%d)",
+              tier, (double)score, engTier, (double)after, (double)before, (double)after, ok ? 1 : 0);
+    if (ok)
+        util::notify("Criminal profile: %s (active character)", label);
+    else
+        util::notify("Criminal profile: set failed");
+}
+void criminalProfileRows(ui::Menu& m) {
+    // Live readout of the active character's temperament score (and the tier it lands on), so you
+    // can see how close you are to each level. Refresh is a pure SEH-guarded read, safe on the UI fiber.
+    m.info("Temperament Score", "Live criminal temperament score for the active character (and the tier you'd sit at).",
+           [] {
+        const uint32_t k = crimActiveKey();
+        if (!k) return std::string("no active character");
+        const float s = crimReadScore(k);
+        const int t = crimReadTier(k);
+        return util::fmt("%+.0f  ->  %s", (double)s, crimName(t >= 0 ? t : crimHudTier(s)));
+    });
+    const struct { const char* label; int tier; } kTiers[] = {
+        {"Extreme / Psycho", 0},
+        {"Ruthless",        1},
+        {"Violent",         2},
+        {"Hardened",        3},
+        {"Professional / Neutral", 4},
+    };
+    for (const auto& t : kTiers)
+        // Run on the game's script thread (jobs::post): like menyoo's hook::enqueue(MainThreadCmd),
+        // the engine's temperament manager only refreshes the on-screen profile when the write is
+        // performed there, not from the UI fiber. Button still only fires on Select.
+        m.action(t.label, "Sets your criminal temperament tier. Press Select to apply. Written through the engine's temperament "
+                            "manager for whichever character is active.", [ti = t.tier] {
+                                jobs::post("Setting criminal profile", [ti] { applyCriminal(ti); });
+                            }).exp();
+}
+}  // namespace
+
 void reset() {
     State before = S;
     dropSixStar();  // stop the held 6-star and restore the 5-star cap
@@ -242,6 +435,7 @@ int buildMenu() {
         .toggle("Freeze Player", &S.freeze, "Locks your character in place.", changed(&State::freeze));
     noclip::toggleRow(ui::get(id));
     firstperson::rows(ui::get(id));
+    criminalProfileRows(ui::get(id));
     ui::get(id)
         .toggle("Police Ignore You", &S.policeIgnore, "Police won't react to you.", changed(&State::policeIgnore))
         .toggle("Everyone Ignores You", &S.everyoneIgnore, "No ped reacts to you.", changed(&State::everyoneIgnore))
