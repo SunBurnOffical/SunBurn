@@ -24,7 +24,7 @@ marked **N/A**, and say what to use instead.
   clears the fog itself, so its scripts don't show the hash. See `research\map\NOTES.md`.
 - Bodyguards: police outfits can't be bodyguards. In this game a police model won't fight police and goes after you
   when the police come for you, whatever SunBurn sets (its group, law flags, combat profile), so the SWAT types are gone
-  and a cop can't be recruited (0.9.1). See `research\bodyguards\POLICE.md`.
+  and a cop can't be recruited (0.9.1). See `research\bodyguards\NOTES.md`.
 - Vehicle Spawner > Placement > On the Road is EXP: the game's road nodes (GET_CLOSEST_VEHICLE_NODE_WITH_HEADING) aren't
   checked in game yet; Beside You is the default. `lab vplace` shows what a spawn would do.
 - larp only: larp has its own first-person view (F7, and its F10 menu). While it's on, SunBurn's First Person can't

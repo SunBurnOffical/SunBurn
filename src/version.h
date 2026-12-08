@@ -3,10 +3,10 @@
 
 #define SUNBURN_NAME           "SunBurn"
 #define SUNBURN_VERSION_MAJOR  1
-#define SUNBURN_VERSION_MINOR  1
+#define SUNBURN_VERSION_MINOR  2
 #define SUNBURN_VERSION_PATCH  0
 #define SUNBURN_VERSION_TAG    ""               // "alpha", "beta", "rc1", "" for a release
-#define SUNBURN_VERSION_STRING "1.1.0"
+#define SUNBURN_VERSION_STRING "1.2.0"
 
 // The one game build every address-free native id in this plugin was checked against.
 #define SUNBURN_GAME_BUILD     1794606036u      // Xbox Series 1.0.2.1 (game_scarlett_master.exe PE timestamp)
