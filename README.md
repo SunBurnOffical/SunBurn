@@ -7,7 +7,7 @@ player and weapon options, bodyguards, freecam and recording tools.
 
 Works with VIctory, foxhound, darner, Ocean Drive, and larp (including GIMZZY's build and larp-amd). Built on ViceHook.
 
-**[Download the latest release](https://github.com/SunBurnOffical/SunBurn/releases/latest)** · [SunBurn](https://github.com/SunBurnOffical/SunBurn)
+**[Download the latest release](https://git.gtahub.st/SunBurnOffical/SunBurn/releases)** · [SunBurn](https://github.com/SunBurnOffical/SunBurn)
 
 ## Features
 
