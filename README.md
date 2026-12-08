@@ -1,4 +1,4 @@
-# SunBurn v1.2.1
+# SunBurn v1.3.0
 
 <img width="49%" alt="SunBurn main menu" src="art/sunburn-main.png" /> <img width="49%" alt="SunBurn model changer" src="art/sunburn-animals.png" />
 

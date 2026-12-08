@@ -8,6 +8,17 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 1.3.0 (2026-12-08)
+
+- **Relationship (Player menu):** set the companion relationship state through the engine's relationship manager
+  (global object, dereferenced from its RVA): a live level/score/Frosty/Frozen readout, Frosty (cold shoulder),
+  Relationship Level 1-4, and a Freeze (Frozen) toggle that holds the level against decay (re-applied every half
+  second). Written via the engine's `set_relationship_*` RVAs (ported from menyoo 3.x), SEH-guarded.
+- **Infinite Focus / Eagle Eye (Player menu):** keeps your Focus / special-ability bar full by repeatedly calling
+  the engine's `ped_replenish_special_cores` on the local ped (menyoo's infinite-focus loop).
+- 6-star wanted level is now held at 6 as shown (no police-spawn tweak).
+- Version bumped to 1.3.0.
+
 ## 1.2.1 (2026-12-08)
 
 - **Criminal Profile (Player menu):** set your criminal temperament tier (Extreme / Psycho, Ruthless, Violent,

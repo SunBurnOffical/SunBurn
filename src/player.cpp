@@ -11,6 +11,22 @@ State S;
 double g_nextSlow = 0;
 int g_savedMaxWanted = -1;
 
+// Infinite Focus / Eagle Eye: keeps the special-ability bar full by calling the engine's
+// ped_replenish_special_cores on the local player ped (menyoo's Loop Infinite Focus/Eagle).
+constexpr uint64_t kLocalPlayerPedRva   = 0x0ab56e38ull;  // u64* -> local CPed* object pointer
+constexpr uint64_t kPedReplenishSpecRva  = 0x028302c0ull;  // void ped_replenish_special_cores(u64 ped)
+bool replenishFocus() {
+    const uint64_t base = reinterpret_cast<uint64_t>(getGameBase());
+    if (!base) return false;
+    uint64_t ped = 0;
+    __try { memcpy(&ped, reinterpret_cast<void*>(base + kLocalPlayerPedRva), 8); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    if (ped <= 0x10000) return false;
+    __try { reinterpret_cast<void(__fastcall*)(uint64_t)>(base + kPedReplenishSpecRva)(ped); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    return true;
+}
+
 void heal() {
     Ped p = game::me();
     ENTITY::SET_ENTITY_HEALTH(p, ENTITY::GET_ENTITY_MAX_HEALTH(p, FALSE), Entity{}, FALSE, FALSE);
@@ -436,6 +452,7 @@ int buildMenu() {
     noclip::toggleRow(ui::get(id));
     firstperson::rows(ui::get(id));
     criminalProfileRows(ui::get(id));
+    relationship::rows(ui::get(id));
     ui::get(id)
         .toggle("Police Ignore You", &S.policeIgnore, "Police won't react to you.", changed(&State::policeIgnore))
         .toggle("Everyone Ignores You", &S.everyoneIgnore, "No ped reacts to you.", changed(&State::everyoneIgnore))
@@ -484,6 +501,7 @@ int buildMenu() {
               [] { if (std::fabs(S.runSpeed - 1.f) <= 0.001f) PED::SET_PED_MOVE_RATE_OVERRIDE(game::me(), 1.0f); })
         .toggle("No Ragdoll", &S.noRagdoll, "You don't fall over when hit.", changed(&State::noRagdoll))
         .toggle("Unlimited Stamina", &S.stamina, "Sprint forever.")
+        .toggle("Infinite Focus / Eagle Eye", &S.focus, "Keeps your Focus / Eagle Eye bar full. Re-applied every half second.")
         .action("Bring Other Protagonist", "Moves the other story character in front of you.", [] {
             Ped o = PLAYER::VI_GET_SECONDARY_PLAYER_PED();
             if (!game::exists(o)) return util::notify("The other character is not available");
@@ -513,6 +531,7 @@ void tick(double now) {
     if (S.neverWanted) PLAYER::SET_MAX_WANTED_LEVEL(0);
     if (S.noRagdoll) PED::SET_PED_CAN_RAGDOLL(p, FALSE);
     if (S.stamina) PED::_RESTORE_PED_STAMINA(p, 100.f);
+    if (S.focus) replenishFocus();
 }
 
 }  // namespace player

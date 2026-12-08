@@ -113,7 +113,7 @@ extern const int kWeaponSetCount;
 namespace player {
 struct State {
     bool god = false, invisible = false, freeze = false, policeIgnore = false, everyoneIgnore = false;
-    bool neverWanted = false, noRagdoll = false, stamina = false;
+    bool neverWanted = false, noRagdoll = false, stamina = false, focus = false;
     bool sixStar = false;
     float runSpeed = 1.0f;
     int wanted = 0;
@@ -211,6 +211,12 @@ void off();                     // switch off and put the game's camera back
 void shutdown();                // DllMain detach: put the game back, nothing else
 void lab(const std::string& sub);
 }  // namespace firstperson
+
+// Relationship: the companion / romance tier (relationship.cpp). Global manager, engine-RVA driven.
+namespace relationship {
+void rows(ui::Menu& m);
+void tick(double now);
+}  // namespace relationship
 // Named places in Leonida from locations.txt: search, region, category, nearest; teleport, fix and calibrate (locations.cpp).
 namespace locations {
 void load();
