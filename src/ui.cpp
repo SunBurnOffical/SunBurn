@@ -355,6 +355,11 @@ Menu& Menu::list(std::string l, int* idx, std::vector<std::string> o, std::strin
     it.i = idx; it.opts = std::move(o); it.fn = std::move(c);
     return *this;
 }
+Menu& Menu::listSelect(std::string l, int* idx, std::vector<std::string> o, std::string d, std::function<void()> c) {
+    Item& it = addItem(*this, Type::List, std::move(l), std::move(d));
+    it.i = idx; it.opts = std::move(o); it.fn = std::move(c); it.selOnly = true;
+    return *this;
+}
 Menu& Menu::link(std::string l, int target, std::string d, std::function<void()> before) {
     Item& it = addItem(*this, Type::Link, std::move(l), std::move(d));
     it.target = target; it.fn = std::move(before);
@@ -940,7 +945,8 @@ void adjust(Item& it, int dir) {
     }
     default: break;
     }
-    if (changed && it.fn) it.fn();
+    // listSelect: scrolling only picks the option; the apply runs on Select instead of on every change.
+    if (changed && it.fn && !it.selOnly) it.fn();
 }
 
 void activate(Item& it) {
@@ -949,6 +955,9 @@ void activate(Item& it) {
         if (gateExperimental(it) && it.fn) it.fn();
         break;
     case Type::Toggle: adjust(it, +1); break;
+    case Type::List:
+        if (it.selOnly && it.fn) it.fn();  // Select applies the picked option
+        break;
     case Type::Link:
         if (it.badge == Badge::NA) { gateExperimental(it); break; }
         if (it.fn) it.fn();

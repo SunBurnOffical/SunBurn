@@ -8,6 +8,13 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 1.3.2 (2026-12-08)
+
+- **Menu tidying:** Criminal Profile and Relationship are now a single slider each (new `listSelect` row type):
+  scrolling picks an option without applying it, and pressing Select commits the change. Much less clutter than
+  the earlier button lists.
+- Version bumped to 1.3.2.
+
 ## 1.3.1 (2026-12-08)
 
 - **Drop Items (World menu):** drop small loot items in front of the player, GTA-Online money-drop style. Cash

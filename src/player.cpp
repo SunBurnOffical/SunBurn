@@ -10,6 +10,8 @@ namespace {
 State S;
 double g_nextSlow = 0;
 int g_savedMaxWanted = -1;
+int g_crimSel = -1;
+bool g_crimSelInit = false;
 
 // Infinite Focus / Eagle Eye: keeps the special-ability bar full by calling the engine's
 // ped_replenish_special_cores on the local player ped (menyoo's Loop Infinite Focus/Eagle).
@@ -403,31 +405,21 @@ void applyCriminal(int tier) {
         util::notify("Criminal profile: set failed");
 }
 void criminalProfileRows(ui::Menu& m) {
-    // Live readout of the active character's temperament score (and the tier it lands on), so you
-    // can see how close you are to each level. Refresh is a pure SEH-guarded read, safe on the UI fiber.
-    m.info("Temperament Score", "Live criminal temperament score for the active character (and the tier you'd sit at).",
-           [] {
+    // One slider: scroll to a tier, press Select to set it (scroll itself does nothing). The index matches
+    // the engine's HUD tier (0 = Psycho .. 4 = Professional / Neutral), and it starts at the active character's
+    // current tier.
+    if (!g_crimSelInit) {
+        g_crimSelInit = true;
         const uint32_t k = crimActiveKey();
-        if (!k) return std::string("no active character");
-        const float s = crimReadScore(k);
-        const int t = crimReadTier(k);
-        return util::fmt("%+.0f  ->  %s", (double)s, crimName(t >= 0 ? t : crimHudTier(s)));
-    });
-    const struct { const char* label; int tier; } kTiers[] = {
-        {"Extreme / Psycho", 0},
-        {"Ruthless",        1},
-        {"Violent",         2},
-        {"Hardened",        3},
-        {"Professional / Neutral", 4},
-    };
-    for (const auto& t : kTiers)
-        // Run on the game's script thread (jobs::post): like menyoo's hook::enqueue(MainThreadCmd),
-        // the engine's temperament manager only refreshes the on-screen profile when the write is
-        // performed there, not from the UI fiber. Button still only fires on Select.
-        m.action(t.label, "Sets your criminal temperament tier. Press Select to apply. Written through the engine's temperament "
-                            "manager for whichever character is active.", [ti = t.tier] {
-                                jobs::post("Setting criminal profile", [ti] { applyCriminal(ti); });
-                            }).exp();
+        const int t = (k && crimReadTier(k) >= 0) ? crimReadTier(k) : 4;
+        g_crimSel = (t >= 0 && t <= 4) ? t : 4;
+    }
+    // Written on the game's script thread (jobs::post) like menyoo's hook::enqueue: the profile screen only
+    // refreshes when the change is performed there.
+    m.listSelect("Criminal Profile", &g_crimSel,
+                  {"Extreme / Psycho", "Ruthless", "Violent", "Hardened", "Professional / Neutral"},
+                  "Scroll to a criminal temperament tier and press Select to set it, for the active character.",
+                  [] { const int ti = g_crimSel; jobs::post("Setting criminal profile", [ti] { applyCriminal(ti); }); });
 }
 }  // namespace
 

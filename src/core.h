@@ -146,6 +146,7 @@ struct Item {
     int target = -1;
     Badge badge = Badge::None;
     std::function<std::string()> value;  // optional right-hand text (Action/Info/Link)
+    bool selOnly = false;                // listSelect: scrolling just picks, Select applies
     bool adjustable() const { return type == Type::Toggle || type == Type::Int || type == Type::Float || type == Type::List; }
 };
 
@@ -165,6 +166,8 @@ struct Menu {
                std::function<void()> onChange = {});
     Menu& list(std::string label, int* idx, std::vector<std::string> opts, std::string desc,
                std::function<void()> onChange = {});
+    Menu& listSelect(std::string label, int* idx, std::vector<std::string> opts, std::string desc,
+                     std::function<void()> onSelect = {});
     Menu& link(std::string label, int target, std::string desc, std::function<void()> before = {});
     Menu& info(std::string label, std::string desc, std::function<std::string()> value = {});
     Menu& exp();                       // marks the last item experimental (EXP badge)

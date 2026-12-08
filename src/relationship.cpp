@@ -30,6 +30,8 @@ int     g_state = 0;   // 0 unknown, 1 usable, -1 unusable
 bool    g_checked = false;
 bool    g_wantFrozen = false;
 double  g_nextFrozen = 0;
+int     g_relSel = 0;
+bool    g_relSelInit = false;
 
 bool relResolve() {
     if (g_checked) return g_state > 0;
@@ -98,37 +100,23 @@ void apply(int mode) {
     util::notify("Relationship: level %d", mode);
 }
 
-const char* levelName(int tier) {
-    switch (tier) {
-        case 0: return "Level 1";
-        case 1: return "Level 2";
-        case 2: return "Level 3";
-        default: return "Level 4";
-    }
-}
 }  // namespace
 
 void rows(ui::Menu& m) {
-    // Live readout: current relationship level, score, and Frosty/Frozen status (refreshes each frame).
-    m.info("Relationship", "Live companion relationship state for the current play.", [] {
-        uint64_t mgr = relMgr();
-        if (!mgr) return std::string("no relationship manager");
-        std::string s = util::fmt("%s | Score %d", levelName(relReadTier()), relReadScore());
-        if (relFrosty()) s += " | Frosty";
-        if (g_wantFrozen || relFrozen()) s += " | Frozen";
-        return s;
-    });
-    m.action("Frosty (cold shoulder)", "Turns on the cold-shoulder state. Press Select to apply.", []
-        { jobs::post("Setting relationship", [] { apply(0); }); }).exp();
-    for (int level = 1; level <= 4; ++level)
-        m.action(util::fmt("Relationship: %s", levelName(level - 1)),
-                 "Sets the companion relationship level. Written through the engine's relationship "
-                 "manager for the current play. Press Select to apply.",
-                 [level] { jobs::post("Setting relationship", [level] { apply(level); }); }).exp();
-    m.toggle("Freeze Relationship (Frozen)", &g_wantFrozen,
-             "Holds the relationship at its current level so it can't decay. Fires on change.", [] {
-        if (uint64_t mgr = relMgr()) writeU8(mgr, kRelFrozenOff, g_wantFrozen ? 1 : 0);
-    });
+    // One slider: scroll to a relationship state, press Select to apply (scrolling does nothing until then).
+    // Index 0 = Frosty, 1..4 = Level 1..4; it starts at the current state.
+    if (!g_relSelInit) {
+        g_relSelInit = true;
+        if (relFrosty()) g_relSel = 0;
+        else {
+            const int t = relReadTier();
+            g_relSel = (t >= 0 && t <= 3) ? (t + 1) : 1;
+        }
+    }
+    m.listSelect("Relationship", &g_relSel,
+                  {"Frosty (cold shoulder)", "Level 1", "Level 2", "Level 3", "Level 4"},
+                  "Scroll to a state and press Select to set it, through the engine's relationship manager.",
+                  [] { const int md = g_relSel; jobs::post("Setting relationship", [md] { apply(md); }); });
 }
 
 void tick(double now) {
