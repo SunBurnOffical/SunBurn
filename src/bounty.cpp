@@ -236,7 +236,10 @@ bool setWantedLevel(int stars) {
         }
         if (wc > 0x10000) {
             write32(wc + kWantedScoreOff, kSixStarScore);  // force points into the 6-star band
-            write32(wc + kWantedLevelOff, 6u);
+            // Keep the actual wanted *level* at 5: police dispatch/spawn only has a 0..5 table, so a
+            // forced 6 spawns no cops. Force only the HUD display level to 6, so the screen shows six
+            // stars while the game spawns police at the normal 5-star rate.
+            write32(wc + kWantedLevelOff, 5u);
             write32(wc + kWantedHudLevelOff, 6u);
         }
     }
@@ -283,7 +286,9 @@ bool holdSixStar() {
     }
     if (wc > 0x10000) {
         write32(wc + kWantedScoreOff, kSixStarScore);
-        write32(wc + kWantedLevelOff, 6u);
+        // level stays at 5 so police dispatch/spawn keeps its 5-star spawn table (6 spawns no cops);
+        // the HUD display level is forced to 6 so the screen still shows six stars.
+        write32(wc + kWantedLevelOff, 5u);
         write32(wc + kWantedHudLevelOff, 6u);
     }
     return true;
