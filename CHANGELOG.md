@@ -8,6 +8,12 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 1.0.0 (2026-12-08)
+
+- Rebranded to **SunBurn** (a fork of Kerosene by ACDevkit).
+- New **UV Burn** default theme: blaze-orange → crimson logo gradient, UV-violet accent, indigo-black background.
+- The winter theme now falls as star-shaped snowflakes instead of square snow.
+
 ## 0.9.1-alpha (2026-12-06)
 
 Fixed

@@ -1,4 +1,4 @@
-# SunBurn v0.9.1-alpha
+# SunBurn v1.0.0
 
 <img width="2560" height="1369" alt="darner v2026 12 02 03-test_5KqHjylS3Q" src="https://github.com/user-attachments/assets/b0f86cd1-7500-45b1-8f2f-5f3111240581" />
 
