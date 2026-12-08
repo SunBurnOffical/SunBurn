@@ -13,7 +13,7 @@ QUICK INSTALL (from a release)
 
 1. Download the right zip for your launcher from the Releases page:
 
-     VIctory, foxhound, darner, Ocean Drive:  SunBurn-<version>-victory-darner.zip
+     VIctory, foxhound, darner, Ocean Drive:  SunBurn-<version>-victory.zip
      larp / CNF (and GIMZZY's build, larp-amd): SunBurn-<version>-larp.zip
 
 2. Close the game.

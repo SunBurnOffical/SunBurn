@@ -1,10 +1,10 @@
 @echo off
-rem SunBurn - make the ready-to-install release zips: dist\SunBurn-<version>-victory-darner.zip and dist\SunBurn-<version>-larp.zip
+rem SunBurn - make the ready-to-install release zips: dist\SunBurn-<version>-victory.zip and dist\SunBurn-<version>-larp.zip
 rem
 rem   Double-click this file.
 rem
 rem It builds SunBurn.asi (build.bat), then makes two zips of the same build, same version:
-rem   dist\SunBurn-<version>-victory-darner.zip  VIctory, foxhound, darner: mods\ (ViceHook.dll, SunBurn.asi, SunBurn\)
+rem   dist\SunBurn-<version>-victory.zip  VIctory, foxhound, darner: mods\ (ViceHook.dll, SunBurn.asi, SunBurn\)
 rem   dist\SunBurn-<version>-larp.zip            larp (CNF), laid out like larp's own folder: bin\xinput1_4.dll
 rem                                               (ViceHook's loader for larp) and the same mods\
 rem each with its install guide, the changelog and the licences; their SHA-256 is printed (GitHub also lists it
@@ -41,7 +41,7 @@ if not exist "%VICEHOOK_LOADER%" (
 )
 
 rem ---- 3. Lay out the packages ----------------------------------------------------------------
-set "NAME=SunBurn-%VER%-victory-darner"
+set "NAME=SunBurn-%VER%-victory"
 set "LNAME=SunBurn-%VER%-larp"
 set "STAGE=%~dp0dist\%NAME%"
 set "LSTAGE=%~dp0dist\%LNAME%"

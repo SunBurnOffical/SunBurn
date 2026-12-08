@@ -11,7 +11,7 @@ A story-mode menu for **GTA VI** (Xbox Series build **1.0.2.1**) running under *
 
 ## Install
 
-1. Download `SunBurn-<version>-victory-darner.zip` from [Releases](https://github.com/bandithell0/SunBurn/releases/latest)
+1. Download `SunBurn-<version>-victory.zip` from [Releases](https://github.com/bandithell0/SunBurn/releases/latest)
    (under larp / CNF, GIMZZY's build or larp-amd: `SunBurn-<version>-larp.zip`, see below).
 2. Open your emulator's mods folder (paste the path into Explorer's address bar):
    - VIctory, foxhound or Ocean Drive: `%LOCALAPPDATA%\victory\mods` (Ocean Drive loads mods from there, not from its own folder)
@@ -116,7 +116,7 @@ marked **N/A**, and say what to use instead. The full list, with the reasons, is
 2. Double-click `build.bat`. It finds the compiler, builds against the ViceHook SDK in `sdk\vicehook`, and writes
    `build\SunBurn.asi`.
 
-`release.bat` does the same, then makes the two install zips in `dist\` (`SunBurn-<version>-victory-darner.zip`, and
+`release.bat` does the same, then makes the two install zips in `dist\` (`SunBurn-<version>-victory.zip`, and
 `SunBurn-<version>-larp.zip` laid out for larp; it prints their SHA-256, which GitHub also lists beside each file) (it expects the `ViceHook.dll` to ship at
 `build\ViceHook.dll`, or `VICEHOOK_DLL`, and ViceHook's larp loader at `build\xinput1_4.dll`, or `VICEHOOK_LOADER`). To build against another ViceHook SDK, set `VICEHOOK_SDK` to the folder
 with `inc\natives.h`. The version lives in `src\version.h`: bump it and add a `CHANGELOG.md` entry for every build

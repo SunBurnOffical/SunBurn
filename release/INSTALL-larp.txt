@@ -2,7 +2,7 @@ SunBurn {VERSION}  -  install guide for larp (CNF)
 =================================================
 
 A story-mode mod menu for GTA VI (Xbox Series 1.0.2.1). This zip is for larp, the layer listed as
-CNF, and forks of it such as GIMZZY's larp build and larp-amd. For VIctory, foxhound or darner, download SunBurn-{VERSION}-victory-darner.zip instead.
+CNF, and forks of it such as GIMZZY's larp build and larp-amd. For VIctory, foxhound or darner, download SunBurn-{VERSION}-victory.zip instead.
 Offline only. It never touches online play.
 
 
