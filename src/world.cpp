@@ -250,21 +250,9 @@ void reset() {
     if (std::fabs(g_speed - 1.f) > 0.001f) { g_speed = 1.f; MISC::SET_TIME_SCALE(1.0f); }
 }
 
-// Reveal the whole map's fog of war by dropping reveal coordinates across Leonida (the minimap FOW is
-// revealed as a radius around each call: SET_MINIMAP_FOW_REVEAL_COORDINATE). Grid over the world's extent.
-void clearMapFog() {
-    static const float x0 = -10000.f, x1 = 3000.f, y0 = -8000.f, y1 = 9000.f, step = 2000.f;
-    static const uint32_t kRadius = 2000;  // reveal radius (ViceHook names the second arg a Hash; metres work)
-    for (float x = x0; x <= x1; x += step)
-        for (float y = y0; y <= y1; y += step)
-            HUD::SET_MINIMAP_FOW_REVEAL_COORDINATE(game::vec(x, y, 0.f), kRadius);
-    util::notify("Map fog cleared");
-}
-
 int buildWorld() {
     int id = ui::create("World", "world");
     drop::rows(ui::get(id));
-    ui::get(id).action("Clear Fog of War", "Reveals the whole map so the fog of war is gone.", [] { clearMapFog(); });
     ui::get(id)
         .list("Clear Radius", &g_clearR, names(kClearNames), "How far around you Clear Area and Keep Area Clear reach.")
         .list("Clear What", &g_clearWhat, names(kClearWhatNames),

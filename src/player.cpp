@@ -263,6 +263,7 @@ constexpr uint32_t kTempCharKeyP0     = 0x257e5bacu;    // protagonist 0 (Jason)
 constexpr uint32_t kTempCharKeyP1     = 0x2fe5af54u;    // protagonist 1 (Lucia)
 constexpr uint32_t kTempEntryScoreOff = 0x144;          // entry+0x144 = float temp score (menyoo fallback write)
 constexpr uint32_t kTempEntryLockOff  = 0x148;          // entry+0x148 = i32 temp lock (menyoo fallback write)
+constexpr uint32_t kTempEntryIrrStateOff = 0x158;        // entry+0x158 = i32 temperament state: 8 = Irredeemable, 4 = Psycho (measured live on this build)
 
 uint64_t g_crimBase = 0;
 int     g_crimState = 0;  // 0 unknown, 1 usable, -1 unusable
@@ -348,6 +349,17 @@ bool crimWriteLock(uint32_t key, int32_t lock) {
     }
     return true;
 }
+// Write an arbitrary i32 into the temperament entry (direct field write, like the score/lock fallbacks).
+bool crimSetEntry(uint32_t key, uint32_t off, int32_t val) {
+    if (!key || !crimResolve()) return false;
+    uint64_t entry = 0;
+    using FindFn = uint64_t(__fastcall*)(uint32_t);
+    __try { entry = reinterpret_cast<FindFn>(g_crimBase + kTempFindEntry)(key); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { entry = 0; }
+    if (entry <= 0x10000) return false;
+    __try { memcpy(reinterpret_cast<void*>(entry + off), &val, 4); return true; }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
 int crimHudTier(float score) {
     // i32 get_temp_tier_from_score(f32) -> i32 temp_tier_to_hud(i32): the engine's real score->HUD tier.
     if (!crimResolve()) return -1;
@@ -390,12 +402,17 @@ float crimScoreForTier(int tier) {
 }
 void applyCriminal(int tier) {
     const uint32_t key = crimActiveKey();
-    // Irredeemable (tier -1) is the deepest criminal state, below Psycho; menyoo's score table probes
-    // down to -2000 but its menu only lists the 5 standard tiers, so we send a very low score for it.
-    const float score = (tier == -1) ? -2000.f : crimScoreForTier(tier);
+    // Irredeemable (tier -1) is its own state below Psycho. It is NOT a lower score: a deep score clamps at
+    // the -100 floor (the same score Psycho uses). The game marks it with the entry state field (0x158) = 8
+    // and holds the lock (3) (measured live on this build: Psycho = score -100 / state 4 / lock 0;
+    // Irredeemable = score -100 / state 8 / lock 3). We reproduce exactly that.
+    const float score = (tier == -1) ? -5000.f : crimScoreForTier(tier);
+    const int32_t lock = (tier == -1) ? 3 : 0;   // Irredeemable is held (lock 3); the rest are unlocked
     const char* label = (tier == -1) ? "Irredeemable" : crimName(tier);
     const float before = crimReadScore(key);
-    const bool ok = key && crimWriteScore(key, score) && crimWriteLock(key, 0);  // apply unlocked, like menyoo
+    bool ok = key && crimWriteScore(key, score) && crimWriteLock(key, lock);
+    if (ok && key && (tier == -1 || tier == 0))   // state 8 = Irredeemable, 4 = Psycho (others left to the engine)
+        crimSetEntry(key, kTempEntryIrrStateOff, (tier == -1) ? 8 : 4);
     const float after = crimReadScore(key);
     const int engTier = crimReadTier(key);   // what the engine reports the tier as now
     util::log("criminal: set tier=%d score=%f -> engine tier=%d score=%f (before=%f after=%f ok=%d)",
@@ -412,15 +429,17 @@ void criminalProfileRows(ui::Menu& m) {
     if (!g_crimSelInit) {
         g_crimSelInit = true;
         const uint32_t k = crimActiveKey();
-        const int t = (k && crimReadTier(k) >= 0) ? crimReadTier(k) : 4;
-        g_crimSel = (t >= 0 && t <= 4) ? t : 4;
+        const int t = (k && crimReadTier(k) >= 0) ? crimReadTier(k) : -1;   // -1 = unreadable/failure
+        // menu index = engine tier + 1 (Irredeemable=0, Psycho=1, ... Neutral=5); default to Neutral.
+        g_crimSel = (t >= 0 && t <= 4) ? (t + 1) : 5;
     }
     // Written on the game's script thread (jobs::post) like menyoo's hook::enqueue: the profile screen only
-    // refreshes when the change is performed there.
+    // refreshes when the change is performed there. Menu index ti maps to tier ti-1, so Irredeemable (ti=0)
+    // is its own entry (-1) and Psycho is ti=1 (tier 0), etc.
     m.listSelect("Criminal Profile", &g_crimSel,
-                  {"Extreme / Psycho", "Ruthless", "Violent", "Hardened", "Professional / Neutral"},
-                  "Scroll to a criminal temperament tier and press Select to set it, for the active character.",
-                  [] { const int ti = g_crimSel; jobs::post("Setting criminal profile", [ti] { applyCriminal(ti); }); });
+                  {"Irredeemable", "Extreme / Psycho", "Ruthless", "Violent", "Hardened", "Professional / Neutral"},
+                  "Scroll to a criminal temperament tier and press Select to set it, for the active character. Irredeemable is its own tier, deeper than Psycho.",
+                  [] { const int ti = g_crimSel; jobs::post("Setting criminal profile", [ti] { applyCriminal(ti - 1); }); });
 }
 }  // namespace
 

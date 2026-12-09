@@ -8,10 +8,21 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 1.4.2 (2026-12-09)
+
+- **World → Clear Fog of War removed.** The 1.4.1 button dropped minimap fog-of-war reveal coordinates, but
+  that native does not touch the pause-map fog (the persistent explored map lives on the heap, not in the
+  statically-addressable .data), so it left black spots and didn't actually clear the map. Removed rather than
+  ship something that quietly did nothing.
+- **Criminal Profile → Irredeemable is now its own tier** (Player menu), separate from and deeper than Psycho.
+  Irredeemable is not a lower score — the temperament score clamps at the same -100 floor Psycho uses — so we
+  reproduce the live state the game writes (temperament state field = 8, lock = 3) instead of pushing the score
+  lower, which previously only relanded as Psycho.
+
 ## 1.4.1 (2026-12-08)
 
 - **World → Clear Fog of War:** reveals the whole map by dropping minimap fog-of-war reveal coordinates
-  (`HUD::SET_MINIMAP_FOW_REVEAL_COORDINATE`) across the world grid.
+  (`HUD::SET_MINIMAP_FOW_REVEAL_COORDINATE`) across the world grid. *(Removed in 1.4.2 — see above.)*
 - Version bumped to 1.4.1.
 
 ## 1.4.0 (2026-12-08)

@@ -68,6 +68,19 @@ alignas(16) uint64_t g_last[8] = {};  // the last inventory GUID found
 uint64_t g_bufs[4][64];
 uint64_t g_lastResult = 0;  // first result cell of the last `native` call, usable as $r in the next one
 
+// Temperament probe helpers: SEH is called from tiny functions with only trivial locals, because
+// mixing __try with std::string/std::vector unwinding in one scope trips C2712.
+uint64_t labTempEntry(uint64_t base) {  // game+0x00bf0840 = get_local_temp_entry()
+    uint64_t e = 0;
+    if (base) __try { e = reinterpret_cast<uint64_t(__fastcall*)()>(base + 0x00bf0840ull)(); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { e = 0; }
+    return e;
+}
+bool labReadTemp(uint64_t entry, uint32_t off, void* dst, size_t n) {
+    __try { memcpy(dst, reinterpret_cast<void*>(entry + off), n); return true; }
+    __except (EXCEPTION_EXECUTE_HANDLER) { /* memset handled by caller */ return false; }
+}
+
 uint64_t parseU64(const std::string& s) {
     if (s.empty()) return 0;
     return strtoull(s.c_str(), nullptr, (s.size() > 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) ? 16 : 10);
@@ -250,6 +263,24 @@ void run(const std::vector<std::string>& lines) {
             const double end = util::now() + parseU64(arg(1)) / 1000.0;
             while (util::now() < end) WAIT(0);
         } else if (cmd == "state") logState(arg(1).empty() ? "state" : arg(1).c_str());
+        else if (cmd == "tempdump") {  // tempdump NAME [size]: dump the active character's Temperament entry (get_local_temp_entry) to temp_NAME.bin and log its key/score/lock. RVA 0x00bf0840 = get_local_temp_entry; entry+0x144 score, +0x148 lock, +0x04 key (see player.cpp).
+            const uint64_t tbase = reinterpret_cast<uint64_t>(getGameBase());
+            const size_t tsz = arg(2).empty() ? 0x800u : size_t(parseU64(arg(2)));
+            const std::string tnm = arg(1).empty() ? "dump" : arg(1);
+            uint64_t entry = labTempEntry(tbase);
+            if (entry <= 0x10000) { util::notify("tempdump %s: no temperament entry", tnm.c_str()); }
+            else {
+                uint32_t tkey = 0; float tscore = 0.f; int32_t tlock = 0;
+                labReadTemp(entry, 0x04,  &tkey,   4);
+                labReadTemp(entry, 0x144, &tscore, 4);
+                labReadTemp(entry, 0x148, &tlock,  4);
+                std::wstring tpath = util::dataDir() + L"temp_" + util::toWide(tnm) + L".bin";
+                FILE* tf = _wfopen(tpath.c_str(), L"wb");
+                if (tf) { fwrite((const void*)entry, 1, tsz, tf); fclose(tf); }
+                util::notify("tempdump %s: entry=%llX key=%08X score=%f lock=%d wrote %u bytes", tnm.c_str(),
+                             (unsigned long long)entry, tkey, (double)tscore, tlock, (uint32_t)tsz);
+            }
+        }
         else if (cmd == "vcreate") {  // vcreate MODEL: a vehicle 6 m ahead, kept as $veh (name or 0x key)
             const uint64_t key = modelArg(arg(1).empty() ? "cheetah2" : arg(1));
             const bool loaded = game::loadModel(key, 5000);
