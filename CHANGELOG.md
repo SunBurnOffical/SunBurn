@@ -8,6 +8,12 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 1.4.3 (2026-12-09)
+
+- **World → Reveal Map row removed.** It was marked N/A with no way to enable it (no native clears the pause-map
+  fog), so the leftover dead row is gone rather than shown as a non-working option.
+- **Criminal Profile → Irredeemable** (added in 1.4.2) confirmed working in game as its own tier.
+
 ## 1.4.2 (2026-12-09)
 
 - **World → Clear Fog of War removed.** The 1.4.1 button dropped minimap fog-of-war reveal coordinates, but

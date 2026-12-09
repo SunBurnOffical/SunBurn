@@ -293,11 +293,7 @@ int buildWorld() {
                 [] { PED::SET_CREATE_RANDOM_COPS(g_noCops ? FALSE : TRUE); })
         .exp()
         .list("Gravity", &g_gravity, names(kGravity), "World gravity level. Turn Everything Off sets it back to Normal.",
-              [] { MISC::SET_GRAVITY_LEVEL(g_gravity); })
-        .exp()
-        .action("Reveal Map",
-                "Not possible yet: GTA VI's fog reveal native needs a fog-map hash, and none tried clears the pause map. The game "
-                "reveals the fog itself, so its scripts never show which hash it uses.", {}).na();
+              [] { MISC::SET_GRAVITY_LEVEL(g_gravity); });
     return id;
 }
 
