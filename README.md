@@ -1,4 +1,4 @@
-# SunBurn v1.4.1
+# SunBurn v1.4.3
 
 <img width="49%" alt="SunBurn main menu" src="art/sunburn-main.png" /> <img width="49%" alt="SunBurn model changer" src="art/sunburn-animals.png" />
 
@@ -14,11 +14,14 @@ Works with VIctory, foxhound, darner, Ocean Drive, and larp (including GIMZZY's 
 - **Spawning:** 300+ vehicles by category and 2,319 peds, plus a player model changer (become any ped and keep control).
   Every vehicle goes to a clear spot (never into another car), one at a time with Despawn Previous, or parked side by
   side up to a limit without it
-- **Player and weapons:** god mode, invisibility, wanted level, Noclip, First Person (even in vehicles), cash, every weapon by name, infinite ammo, explosive / incendiary rounds, one-hit kills, **Loadouts**
+- **Player and weapons:** god mode, invisibility, wanted level (with a held **6th star**), Noclip, First Person (even in vehicles), cash, every weapon by name, infinite ammo, no reload, explosive / incendiary rounds, one-hit kills, **No Recoil & Perfect Accuracy**, **Loadouts**, and Infinite Focus / Eagle Eye
+- **Criminal Profile & Relationship:** a temperament tier (Psycho → Ruthless → Violent → Hardened → Neutral) with **Irredeemable** as its own deeper tier, and a separate relationship tier — both set by scrolling and pressing Select; plus law tools to clear your wanted **heat / bounty** and to **jam or remove** vehicle trackers
+- **Money & stashes:** **Cash & Bank** (pocket cash, checking / wallet, safe / stash bag) and **Drop Items** — toss money or stashable drugs onto the ground next to you to stash in a bag
 - **Bodyguards:** armed guards that follow you, ride with you and stay and fight, and never turn on you (police outfits can't be guards in this game)
 - **NPC Inspector:** scan nearby peds, then freeze, clone, arm, swap outfits, or make them flee / attack
 - **Director tools:** freecam, Ghost Observer, Clean Recording Mode for OBS, slow-mo, time of day, weather, Speedometer, Visuals and Game Minimap Blips
-- **World:** Clear Area, freeze traffic, riots, teleport bookmarks, 1,414 named Locations, 1,424 scenario animations
+- **World:** Clear Area (with Clear What + Keep Area Clear), freeze traffic, riots, teleport bookmarks, 1,414 named Locations, the 1,424 scenario animations plus the **Gooner Dances** collection
+- **Vehicles:** spawn by category, despawn, freeze / lock the doors, indestructible, engine power & top speed, and a Vehicle Inspector
 - Custom themes (`themes\*.ini`), keyboard and Xbox / PlayStation pads
 
 Every feature, with its status, is in [docs/FEATURES.md](docs/FEATURES.md).
@@ -99,7 +102,8 @@ marked **N/A**, and say what to use instead. The full list, with the reasons, is
 
 - Custom RGB vehicle paint, liveries and part upgrades (engine power and top speed work).
 - Ped clothing components (outfit variants work for any ped), and playing a single animation clip.
-- Aborting a mission or skipping a checkpoint directly, hiding the game's own HUD, revealing the map.
+- Aborting a mission or skipping a checkpoint directly, and hiding the game's own HUD.
+- Clearing the **pause-map fog of war** — no native exposes it, so the old 'Reveal Map' row was removed rather than left dead (see CHANGELOG 1.4.2 / 1.4.3).
 - Cash is EXP, for game build 1.0.2.1 only, wallet up to $20,000; Set BuckMe is greyed out. See [research/cash/NOTES.md](research/cash/NOTES.md).
 - Vehicle Spawner > Placement > On the Road is EXP (the game's road nodes, not yet checked in game); Beside You is the default.
 - World: Clear Area works; Spare Story Missions and the game's own `CLEAR_AREA` flags aren't confirmed in game, and densities, Peds Flee, No Random Police and Gravity are EXP.
