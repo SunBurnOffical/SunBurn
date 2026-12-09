@@ -45,6 +45,25 @@ own xinput1_4.dll unchanged, then loads mods\ViceHook.dll, which loads SunBurn. 
 line to mods\ViceHookLoader.log.
 
 
+NEWER LARP LOADERS & KEROSENE
+-----------------------------
+
+The newest larp line (larp-nerellic, and forks built on it such as GIMZZY's build) now bundles its OWN
+copy of the Kerosene menu (Kerosene.asi) - switched off by default in its launcher, but present in its
+mods folder. SunBurn is a fork of Kerosene and already provides all of that (criminal profile, cash,
+spawning, ...), so you only need ONE menu.
+
+With those loader builds, install SunBurn as above, then make sure only one menu can run:
+
+  - leave the fork's Kerosene switched OFF in its launcher, or
+  - delete (or rename to Kerosene.asi.off) that fork's Kerosene.asi from its mods folder, and also
+    remove its bundled ViceHook loader if the fork ships one in its mods folder.
+
+Running Kerosene and SunBurn at the same time gives you two menus, duplicate/conflicting toggles and
+hotkey clashes even when Kerosene looks "off". Keep SunBurn open and Kerosene off/removed - or close
+SunBurn and use the fork's Kerosene - but not both.
+
+
 CONTROLS
 --------
 

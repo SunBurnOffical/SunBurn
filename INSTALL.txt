@@ -39,6 +39,16 @@ QUICK INSTALL (from a release)
    Change keys later in Menu Settings > Hotkeys.
 
 
+NOTE FOR THE NEWEST larp LOADERS (larp-nerellic) and forks such as GIMZZY's build
+-----------------------------------------------------------------------------
+
+Those builds now bundle their own copy of the Kerosene menu (Kerosene.asi, off by default in their
+launcher but present in their mods folder). SunBurn is a fork of Kerosene and covers the same ground,
+so run only ONE menu: keep that fork's Kerosene switched off, or delete / rename its Kerosene.asi (and
+its bundled ViceHook loader) from its mods folder. Running both gives you two menus and duplicate /
+conflicting toggles. Full steps are in the larp zip's INSTALL.txt.
+
+
 BUILD FROM SOURCE (optional)
 ----------------------------
 
