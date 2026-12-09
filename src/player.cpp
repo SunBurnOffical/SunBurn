@@ -402,11 +402,11 @@ float crimScoreForTier(int tier) {
 }
 void applyCriminal(int tier) {
     const uint32_t key = crimActiveKey();
-    // Irredeemable (tier -1) is its own state below Psycho. It is NOT a lower score: a deep score clamps at
-    // the -100 floor (the same score Psycho uses). The game marks it with the entry state field (0x158) = 8
-    // and holds the lock (3) (measured live on this build: Psycho = score -100 / state 4 / lock 0;
-    // Irredeemable = score -100 / state 8 / lock 3). We reproduce exactly that.
-    const float score = (tier == -1) ? -5000.f : crimScoreForTier(tier);
+    // Irredeemable (tier -1) is its own state below Psycho. It is NOT a lower score: the engine's temper
+    // score floor is -100 (what the game itself writes for both Psycho and Irredeemable, measured live). We
+    // reproduce the exact vanilla state: score -100, state field (0x158) = 8, lock held (3). A deeper invented
+    // score (the old -5000) was non-vanilla and destabilised the game, so we use the -100 floor like the game.
+    const float score = (tier == -1) ? -100.f : crimScoreForTier(tier);
     const int32_t lock = (tier == -1) ? 3 : 0;   // Irredeemable is held (lock 3); the rest are unlocked
     const char* label = (tier == -1) ? "Irredeemable" : crimName(tier);
     const float before = crimReadScore(key);
