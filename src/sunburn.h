@@ -167,6 +167,7 @@ int buildOptions();
 void tick(double now);
 std::string placementProbe(const std::string& model);  // lab vplace: model dimensions, the nearest road node, the spot a spawn would take
 }  // namespace vehicles
+
 namespace peds {
 int buildMenu();
 void tick();
@@ -218,6 +219,12 @@ namespace relationship {
 void rows(ui::Menu& m);
 void tick(double now);
 }  // namespace relationship
+
+// Modes & Cheats: simple per-frame cheats (Super Jump, Explosive/Fire Ammo, Explosive Melee, Drunk).
+namespace modes {
+void rows(ui::Menu& m);
+void tick(double now);
+}  // namespace modes
 
 // Drop Items: spawn a small world item in front of the player, money-drop style (drop.cpp).
 namespace drop {

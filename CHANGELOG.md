@@ -8,6 +8,26 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 1.4.5 (2026-12-09)
+
+- **Weather rebuilt on the engine's live `CWeather` slot array** (Time & Weather → Weather). The old list guessed
+  `SET_WEATHER_TYPE` hashes, which silently no-oped on wrong names. Now the menu reads the engine's actual weather
+  slots at runtime and labels them against a meteorological vocabulary, and selecting one writes the `CWeather`
+  struct directly (prev/next type + force lock), with a native fallback if discovery fails. Fixes the weather
+  entries that previously did nothing (Fog, Heavy Rain, Thunderstorm, etc.); some slots are internal and by design
+  have no visible change.
+- **Gravity fixed** (World → Gravity): now calls `CPhysics::SetGravityScale` (updates the whole physics pool) and is
+  held every frame so the game can't revert it — writing the lone global float did nothing because the pool never
+  read it. 1.0 Normal / 0.5 Low / 0.25 Moon / 0 None. (The player on foot uses a character controller that ignores
+  the pool, so it affects vehicles, ragdolled peds, props and dropped items.)
+- **Cash cleaned up** (Player menu): the inline Wallet + BuckMe rows are gone; money lives in the single linked
+  **Cash & Bank** submenu (Pocket / Bank / Safe, each with Add and Set). Removes the duplicate cash UI.
+- **Modes & Cheats** (Player menu): Super Jump, Explosive Melee and Drunk Camera (+ Drunk Strength). Super Jump and
+  Explosive Melee use the classic player-info reset-flag system; Drunk uses `SET_PED_DRUNKNESS`. (Explosive and Fire
+  Ammo are not duplicated here — Weapons → Bullets & Gun Modes already covers them.)
+- **Time & Weather quick presets**: Dawn 06:30 and Golden Hour 17:30, alongside the existing Morning/Noon/Sunset/
+  Midnight.
+
 ## 1.4.4 (2026-12-09)
 
 - **Criminal Profile → Irredeemable** stability fix: write the vanilla **-100** temperament score (the game's own

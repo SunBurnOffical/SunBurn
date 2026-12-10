@@ -13,6 +13,25 @@ const float kClearR[] = {25.f, 50.f, 100.f, 250.f};
 const char* const kClearNames[] = {"25 m", "50 m", "100 m", "250 m"};
 const char* const kClearWhatNames[] = {"Everything", "Items", "Peds", "Vehicles"};
 const char* const kGravity[] = {"Normal", "Low", "Very Low", "None"};
+const float kGravityScale[] = {1.0f, 0.5f, 0.25f, 0.0f};  // 1.0 = normal, 0.25 = Moon, 0 = none
+// World Gravity: the physics pool (vehicles, peds that ragdoll, props, dropped items). The player character on foot
+// runs on a character controller that ignores this pool, so it only reaches entities, which is what this covers.
+constexpr uint64_t kWorldGravityScaleRva = 0x06c31090ull;   // global world gravity scale (float)
+constexpr uint64_t kSetWorldGravityRva   = 0x01ca5040ull;   // CPhysics::SetGravityScale(f32): updates the global AND the whole physics pool
+void applyGravity() {
+    const uint64_t b = (uint64_t)getGameBase();
+    if (!b) return;
+    const float s = kGravityScale[g_gravity >= 0 && g_gravity < (int)(sizeof kGravityScale / sizeof *kGravityScale) ? g_gravity : 0];
+    // Menyoo's approach: calling CPhysics::SetGravityScale is what actually makes physics objects respond
+    // (a lone write to the global scale float does nothing in the pool). Fall back to the float write if the call faults.
+    bool called = false;
+    __try {
+        using SetG = void(__cdecl*)(float);
+        reinterpret_cast<SetG>(b + kSetWorldGravityRva)(s);
+        called = true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { called = false; }
+    if (!called) __try { memcpy((void*)(b + kWorldGravityScaleRva), &s, 4); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+}
 // CLEAR_AREA takes (position, radius, flags) as in RDR2, whose known flag names include PROJECTILES 0x1,
 // BROADCAST 0x80000 and AMBIENT_POPULATION 0x100000. Up to 0.9.0 SunBurn passed 0, and Clear Area did nothing
 // visible in game. 0x0B5C0583 is the value gta6master (MIT) passes, taken from a reference trainer; it carries
@@ -208,18 +227,108 @@ int g_hour = 12, g_minute = 0;
 bool g_clockFrozen = false, g_holdWeather = false;
 int g_weather = 0, g_rain = 0;
 double g_nextWeather = 0;
-// The weather names ViceMenu ships with, each applied in game on 2026-11-30.
-const char* const kWeathers[] = {"sunny", "am_clear", "highpressure", "am_mixed", "fog", "am_fog", "am_heavyrain",
-                                 "am_thunder_storm", "am_thunder_lightning_au", "am_tropical_storm", "hurricane"};
-const char* const kWeatherNames[] = {"Sunny", "Clear", "High Pressure", "Mixed", "Fog", "Heavy Fog", "Heavy Rain",
-                                     "Thunderstorm", "Lightning", "Tropical Storm", "Hurricane"};
+// Weather now comes from the engine's live CWeather (g_Weather) slot array, discovered at runtime (the same
+// approach Menyoo uses: read the CWeather struct, its slot-name hash array, then label each slot against the
+// known meteorological vocabulary). Setting a slot writes the struct directly (prev/next type index + force lock)
+// instead of guessing hashes for SET_WEATHER_TYPE, which silently no-ops on wrong names. If discovery fails we
+// fall back to the native call.
+constexpr uint64_t kWeatherStructRva    = 0x0ab45e80ull;  // g_Weather (CWeather)
+constexpr uint64_t kWeatherTypesPtrOff  = 0x38ull;        // CWeather+0x38 = u64* slot array
+constexpr uint64_t kWeatherSlotStride   = 0x38ull;        // each slot is 0x38 bytes
+constexpr uint64_t kWeatherSlotHashOff  = 0x00ull;        // slot+0x00 = u32 name hash32
+constexpr uint64_t kWeatherPrevTypeOff  = 0x310ull;       // CWeather+0x310 = i32 slot index (current)
+constexpr uint64_t kWeatherNextTypeOff  = 0x314ull;       // CWeather+0x314 = i32 slot index (next)
+constexpr uint64_t kWeatherInterpOff    = 0x318ull;       // CWeather+0x318 = f32 blend
+constexpr uint64_t kWeatherForceLockOff = 0x350ull;       // CWeather+0x350 = u8 force lock
+std::vector<uint32_t> g_weatherHashes;   // engine slot -> name hash
+std::vector<std::string> g_weatherNames; // engine slot -> display name
+bool g_weatherDiscovered = false;
+
+static uint32_t wHash(const char* s) { return util::joaat(s); }
+static const struct { const char* key; const char* name; } kWeatherVocab[] = {
+    {"extrasunny","Extra Sunny"}, {"clear","Clear"}, {"sunny","Sunny"}, {"clouds","Clouds"},
+    {"cloudy","Cloudy"}, {"partlycloudy","Partly Cloudy"}, {"mostlycloudy","Mostly Cloudy"}, {"overcast","Overcast"},
+    {"smog","Smog"}, {"foggy","Foggy"}, {"fog","Fog"}, {"misty","Misty"}, {"mist","Mist"}, {"haze","Haze"}, {"hazy","Hazy"},
+    {"drizzle","Drizzle"}, {"lightrain","Light Rain"}, {"rain","Rain"}, {"rainy","Rainy"}, {"heavyrain","Heavy Rain"},
+    {"shower","Shower"}, {"thunder","Thunder"}, {"thunderstorm","Thunderstorm"}, {"storm","Storm"},
+    {"tropicalstorm","Tropical Storm"}, {"hurricane","Hurricane"}, {"monsoon","Monsoon"}, {"downpour","Downpour"},
+    {"highpressure","High Pressure"}, {"lowpressure","Low Pressure"}, {"windy","Windy"}, {"breezy","Breezy"},
+    {"humid","Humid"}, {"neutral","Neutral"}, {"snow","Snow"}, {"lightsnow","Light Snow"}, {"blizzard","Blizzard"},
+    {"hail","Hail"}, {"sleet","Sleet"}, {"sunnywindy","Sunny & Windy"}, {"tropical","Tropical"}, {"seafog","Sea Fog"},
+};
+std::vector<uint32_t> g_weatherVocabHashes;  // lazily filled, parallel to kWeatherVocab
+const char* wVocabLabel(uint32_t h) {
+    if (g_weatherVocabHashes.empty()) {
+        for (auto& e : kWeatherVocab) g_weatherVocabHashes.push_back(wHash(e.key));
+    }
+    for (size_t i = 0; i < sizeof(kWeatherVocab) / sizeof(kWeatherVocab[0]); ++i)
+        if (g_weatherVocabHashes[i] == h) return kWeatherVocab[i].name;
+    return nullptr;
+}
+// SEH-guarded raw read, kept in its own tiny function: __try can't live next to C++ locals that need
+// unwinding (std::vector temporaries in weatherDiscover), so all touching of raw game memory goes here.
+static bool wRead(uint64_t addr, void* out, size_t n) {
+    bool ok = false;
+    __try { memcpy(out, (void*)addr, n); ok = true; }
+    __except (EXCEPTION_EXECUTE_HANDLER) { ok = false; }
+    return ok;
+}
+void weatherDiscover() {
+    g_weatherHashes.clear(); g_weatherNames.clear(); g_weatherDiscovered = false;
+    uint64_t base = (uint64_t)getGameBase();
+    if (!base) return;
+    uint64_t wb = base + kWeatherStructRva;
+    uint32_t count = 0; uint64_t arr = 0;
+    if (!wRead(wb, &count, 4) || !wRead(wb + kWeatherTypesPtrOff, &arr, 8)) return;
+    if (count == 0 || count > 512 || arr < 0x10000) return;
+    for (uint32_t i = 0; i < count; ++i) {
+        uint32_t h = 0;
+        wRead(arr + (uint64_t)i * kWeatherSlotStride + kWeatherSlotHashOff, &h, 4);
+        g_weatherHashes.push_back(h);
+        const char* lbl = h ? wVocabLabel(h) : nullptr;
+        g_weatherNames.push_back(lbl ? lbl : util::fmt("Weather #%u", i));
+    }
+    g_weatherDiscovered = !g_weatherNames.empty();
+}
+std::vector<std::string> weatherNames() {
+    if (g_weatherDiscovered) return g_weatherNames;
+    return {"Sunny","Clear","High Pressure","Rain","Thunderstorm","Fog","Hurricane"};
+}
+
+void applyWeather() {
+    const uint64_t base = (uint64_t)getGameBase();
+    if (g_weatherDiscovered) {
+        if (base && g_weather >= 0 && (size_t)g_weather < g_weatherHashes.size()) {
+            uint64_t wb = base + kWeatherStructRva;
+            int32_t id = g_weather; float zero = 0.f; uint8_t lock = 1;
+            __try {
+                memcpy((void*)(wb + kWeatherPrevTypeOff), &id, 4);
+                memcpy((void*)(wb + kWeatherNextTypeOff), &id, 4);
+                memcpy((void*)(wb + kWeatherInterpOff), &zero, 4);
+                memcpy((void*)(wb + kWeatherForceLockOff), &lock, 1);
+            } __except (EXCEPTION_EXECUTE_HANDLER) { return; }
+        }
+        return;
+    }
+    static const char* fb[] = {"sunny","am_clear","highpressure","am_rain","am_thunderstorm","am_fog","am_hurricane"};
+    const int i = g_weather >= 0 && g_weather < (int)(sizeof fb / sizeof *fb) ? g_weather : 0;
+    MISC::SET_WEATHER_TYPE(util::joaat(fb[i]), TRUE, FALSE, TRUE, 0.0f, FALSE, FALSE);
+}
+void applyNormalWeather() {  // unlock + let the engine cycle on its own
+    g_holdWeather = false;
+    const uint64_t base = (uint64_t)getGameBase();
+    if (base && g_weatherDiscovered) {
+        uint8_t lock = 0;
+        __try { memcpy((void*)(base + kWeatherStructRva + kWeatherForceLockOff), &lock, 1); }
+        __except (EXCEPTION_EXECUTE_HANDLER) {}
+    }
+    MISC::CLEAR_WEATHER_TYPE_PERSIST();
+}
 const float kRain[] = {0.0f, 0.25f, 0.5f, 1.0f};
 const char* const kRainNames[] = {"Off", "Light", "Medium", "Heavy"};
 
 // ---- mission ----
 double g_failArmed = 0;
-
-void applyWeather() { MISC::SET_WEATHER_TYPE(util::joaat(kWeathers[g_weather]), TRUE, FALSE, TRUE, 0.0f, FALSE, FALSE); }
 
 void unfreezeAll() {
     for (Entity& e : g_frozen)
@@ -246,7 +355,7 @@ void reset() {
     g_freeze = g_riot = g_flee = g_keepClear = false;
     g_traffic = g_peds = 4;  // the density natives are per frame: not calling them hands density back to the game
     if (g_noCops) { g_noCops = false; PED::SET_CREATE_RANDOM_COPS(TRUE); }
-    if (g_gravity != 0) { g_gravity = 0; MISC::SET_GRAVITY_LEVEL(0); }
+    if (g_gravity != 0) { g_gravity = 0; applyGravity(); }
     if (std::fabs(g_speed - 1.f) > 0.001f) { g_speed = 1.f; MISC::SET_TIME_SCALE(1.0f); }
 }
 
@@ -292,8 +401,9 @@ int buildWorld() {
                 "No ambient police are created (patrols). Police sent after a wanted level still come.",
                 [] { PED::SET_CREATE_RANDOM_COPS(g_noCops ? FALSE : TRUE); })
         .exp()
-        .list("Gravity", &g_gravity, names(kGravity), "World gravity level. Turn Everything Off sets it back to Normal.",
-              [] { MISC::SET_GRAVITY_LEVEL(g_gravity); });
+        .list("Gravity", &g_gravity, names(kGravity),
+              "Gravity for the physics pool: vehicles, ragdolled peds, props and dropped items. The player on foot isn't affected "
+              "(it uses a character controller). 1.0 = Normal, 0.5 = Low, 0.25 = Moon, 0 = None, held every frame so the game can't revert it.", [] {});
     return id;
 }
 
@@ -315,6 +425,7 @@ void labArea(float r, uint32_t flags) {
 }
 
 int buildTime() {
+    weatherDiscover();  // read the engine's live weather slot list once
     int id = ui::create("Time & Weather", "time_weather");
     ui::get(id)
         .list("Slow Motion Preset", &g_speedPreset, names(kSpeedNames), "Game speed presets.", [] { g_speed = kSpeeds[g_speedPreset]; })
@@ -322,17 +433,16 @@ int buildTime() {
         .integer("Time of Day", &g_hour, 0, 23, 1, "%02d:00", "Scrub the clock: the game follows as you scroll.",
                  [] { CLOCK::SET_CLOCK_TIME(g_hour, g_minute, 0, FALSE); })
         .integer("Minute", &g_minute, 0, 55, 5, ":%02d", "Fine-tune the minute.", [] { CLOCK::SET_CLOCK_TIME(g_hour, g_minute, 0, FALSE); })
+        .action("Dawn 06:30", "Gentle sunrise light — warm low sun, long soft shadows (just after first light).", [] { g_hour = 6; g_minute = 30; CLOCK::SET_CLOCK_TIME(6, 30, 0, FALSE); }).exp()
+        .action("Golden Hour 17:30", "Warm late-afternoon sun, long golden shadows — the classic shooting light.", [] { g_hour = 17; g_minute = 30; CLOCK::SET_CLOCK_TIME(17, 30, 0, FALSE); }).exp()
         .action("Morning 07:00", "", [] { g_hour = 7; g_minute = 0; CLOCK::SET_CLOCK_TIME(7, 0, 0, FALSE); })
         .action("Noon 12:00", "", [] { g_hour = 12; g_minute = 0; CLOCK::SET_CLOCK_TIME(12, 0, 0, FALSE); })
         .action("Sunset 19:00", "", [] { g_hour = 19; g_minute = 0; CLOCK::SET_CLOCK_TIME(19, 0, 0, FALSE); })
         .action("Midnight 00:00", "", [] { g_hour = 0; g_minute = 0; CLOCK::SET_CLOCK_TIME(0, 0, 0, FALSE); })
         .toggle("Freeze Clock", &g_clockFrozen, "Stops time from passing.", [] { CLOCK::PAUSE_CLOCK(g_clockFrozen ? TRUE : FALSE, FALSE); })
-        .list("Weather", &g_weather, names(kWeatherNames), "Changes the weather as you scroll.", [] { applyWeather(); })
+        .list("Weather", &g_weather, weatherNames(), "Changes the weather as you scroll. The list is read live from the engine's weather slots.", [] { applyWeather(); })
         .toggle("Keep This Weather", &g_holdWeather, "Re-applies the weather every 5 s so the game can't change it.")
-        .action("Back to Normal Weather", "Hands the weather back to the game.", [] {
-            g_holdWeather = false;
-            MISC::CLEAR_WEATHER_TYPE_PERSIST();
-        })
+        .action("Back to Normal Weather", "Unlocks the weather and lets the game cycle on its own.", [] { applyNormalWeather(); })
         .list("Rain", &g_rain, names(kRainNames), "Rain intensity override.", [] { MISC::SET_RAIN(kRain[g_rain]); });
     return id;
 }
@@ -370,6 +480,11 @@ void tick(double now) {
     static bool s_slowed = false;
     if (std::fabs(g_speed - 1.f) > 0.001f) { MISC::SET_TIME_SCALE(g_speed); s_slowed = true; }
     else if (s_slowed) { MISC::SET_TIME_SCALE(1.0f); s_slowed = false; }
+
+    // World Gravity is held every frame (Menyoo-style) so the engine can't revert it. Back to 1.0 once when set to Normal.
+    static bool s_gravApplied = false;
+    if (g_gravity != 0) { applyGravity(); s_gravApplied = true; }
+    else if (s_gravApplied) { g_gravity = 0; applyGravity(); s_gravApplied = false; }
 
     if (g_traffic != 4) {
         VEHICLE::SET_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME(kDensity[g_traffic]);
