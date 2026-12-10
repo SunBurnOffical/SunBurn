@@ -77,10 +77,11 @@ void rows(ui::Menu& m) {
         m.info("Modes & Cheats", "Not available on this build: could not resolve the engine base.", [] { return std::string("n/a"); }).na();
         return;
     }
-    m.toggle("Super Jump", &g_superJump, "Huge jumps while sprinting, via the player reset-flag system (held every frame).")
-     .toggle("Explosive Melee", &g_explMelee, "Your melee hits explode (reset-flag, held every frame).")
-     .toggle("Drunk Camera", &g_drunk, "Staggering drunk camera sway on foot.", [] { applyDrunk(); })
-     .real("Drunk Strength", &g_drunkStrength, 0.1f, 2.0f, 0.1f, "%.1f", "How strong the Drunk Camera sway is.", [] { if (g_drunk) applyDrunk(); });
+    m.toggle("Super Jump", &g_superJump, "Huge jumps while sprinting, via the player reset-flag system (held every frame). WIP: experimental, feel may need tuning.")
+      .exp()
+      .toggle("Explosive Melee", &g_explMelee, "Your melee hits explode (reset-flag, held every frame).")
+      .toggle("Drunk Camera", &g_drunk, "Staggering drunk camera sway on foot.", [] { applyDrunk(); })
+      .real("Drunk Strength", &g_drunkStrength, 0.1f, 2.0f, 0.1f, "%.1f", "How strong the Drunk Camera sway is.", [] { if (g_drunk) applyDrunk(); });
 }
 
 void tick(double now) {
